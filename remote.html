@@ -300,11 +300,11 @@
           <span class="tv">TV của Mẹ</span>
         </div>
 
-        <button class="main-btn" data-cmd="back" aria-label="Về trang chính trên TV — chọn TV hoặc Kho Phim">
+        <button class="main-btn" data-cmd="back" aria-label="Về trang chính trên TV — chọn TV, Kho Phim hoặc Game Show">
           <span class="home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/></svg></span>
           <span>
             <span class="main-t">Trang chính · Main Page</span>
-            <span class="main-s">Bấm vào đây để TV hiện trang chính — chọn TV hoặc Kho Phim</span>
+            <span class="main-s">Bấm vào đây để TV hiện trang chính — chọn TV, Kho Phim hoặc Game Show</span>
           </span>
           <span class="chev" aria-hidden="true">›</span>
         </button>
@@ -374,6 +374,11 @@
         <button class="movies-btn" data-cmd="movies" aria-label="Mở Kho Phim">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v14M16 5v14"/></svg>
           Kho Phim
+        </button>
+
+        <button class="movies-btn" data-cmd="shows" aria-label="Mở Game Show">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 13h8"/></svg>
+          Game Show
         </button>
 
         <div class="toast" id="toast" aria-live="polite"></div>
@@ -529,7 +534,7 @@
             if (/trang chính|main page/i.test(nm)) { chanIdx = -1; showMainPageState(); return; }
             onMainPage = false;
             nowChan.textContent = nm;
-            nowMeta.textContent = msg.view === "detail" ? "Đang mở trên TV" : (msg.mode === "films" ? "Kho Phim — đang mở trên TV" : "Đang mở trên TV");
+            nowMeta.textContent = msg.view === "detail" ? "Đang mở trên TV" : (msg.mode === "films" ? "Kho Phim — đang mở trên TV" : msg.mode === "shows" ? "Game Show — mở trong YouTube" : "Đang mở trên TV");
             nowLogoBox.hidden = true;
             clearChanHighlight();
             renderSteps();
@@ -556,6 +561,7 @@
               sendToTv({ type: "cmd", cmd: "back" });
               return;
             case "movies": toast("🎬 Mở Kho Phim"); onMainPage = false; nowMeta.textContent = "Kho Phim — chọn phim, chọn tập"; renderSteps(); break;
+            case "shows": toast("🎮 Mở Game Show"); onMainPage = false; nowMeta.textContent = "Game Show — chọn show để mở trong YouTube"; renderSteps(); break;
             case "chup":
               /* From the main page, ▲ starts the first channel; while watching it flips forward */
               setChannel(chanIdx < 0 ? 0 : chanIdx + 1);
