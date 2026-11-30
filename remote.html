@@ -418,8 +418,8 @@
             onMainPage = false;
             nowChan.textContent = String(msg.name);
             nowMeta.textContent = msg.mode === "films" ? "Kho Phim — đang mở trên TV"
-              : msg.mode === "food" ? "Ẩm Thực — đang mở trong Silk"
-              : msg.mode === "gameshow" ? "Game Show — đang mở trong Silk" : "Đang mở trên TV";
+              : msg.mode === "food" ? "Ẩm Thực — đang mở trong YouTube"
+              : msg.mode === "gameshow" ? "Game Show — đang mở trong YouTube" : "Đang mở trên TV";
             renderSteps();
           }
         }
@@ -445,8 +445,8 @@
               sendToTv({ type: "cmd", cmd: "back" });
               return;
             case "movies": toast("🎬 Mở Kho Phim"); onMainPage = false; nowMeta.textContent = "Kho Phim — chọn phim, chọn tập"; renderSteps(); break;
-            case "shows": toast("🎮 Mở Game Show"); onMainPage = false; nowMeta.textContent = "Game Show — chọn show để xem ngay trong Silk"; renderSteps(); break;
-            case "food": toast("🍜 Mở Ẩm Thực"); onMainPage = false; nowMeta.textContent = "Ẩm Thực — chọn món để xem ngay trong Silk"; renderSteps(); break;
+            case "shows": toast("🎮 Mở Game Show"); onMainPage = false; nowMeta.textContent = "Game Show — chọn show để xem ngay trong YouTube"; renderSteps(); break;
+            case "food": toast("🍜 Mở Ẩm Thực"); onMainPage = false; nowMeta.textContent = "Ẩm Thực — chọn món để xem ngay trong YouTube"; renderSteps(); break;
             case "up": case "down": case "left": case "right": case "ok":
               break;
             default: toast(cmd);

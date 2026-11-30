@@ -1192,7 +1192,7 @@
           <p class="desc" id="screen-desc">Hỏi đáp kiến thức — ai là triệu phú</p>
           <span class="group-tag" id="screen-group">Game Show Việt Nam</span>
           <p class="app-note" id="screen-app-note"></p>
-          <button type="button" class="open-btn" id="btn-play">▶ Mở show này — xem ngay trong Silk</button>
+          <button type="button" class="open-btn" id="btn-play">▶ Mở show này — xem ngay trong YouTube</button>
           <button type="button" class="open-btn" id="btn-open">▶ Mở mục này — xem hình &amp; chọn phim</button>
           <div class="flip">
             <button type="button" id="btn-up" aria-label="Mục trước">
@@ -1264,8 +1264,9 @@
 
       /* Game Show & Ẩm Thực Việt Nam: each tile opens a YouTube search
          player for that show (see openShow below). The player uses the
-         youtube-nocookie.com embed — the YouTube app does NOT claim
-         that domain, so it plays INSIDE the Silk browser, and Back on
+         (Nov 30, 2026: the nocookie embed does NOT play in Silk
+         on this TV — YouTube blocks it with Error 153. Shows open
+         in the YouTube app instead.)
          the remote comes straight back to HayTv. No iframes, no
          guessed channel/video URLs — search links always work. */
       var GAMESHOWS = [
@@ -1419,8 +1420,8 @@
           elDownLabel.textContent = "Mục sau";
           elPoster.classList.remove("show");
           elOpenBtn.classList.remove("show");
-          elAppNote.textContent = "▶ Mở trong Silk — xem ngay trên TV, bấm nút Back trên remote để trở lại HayTv";
-          elPlayBtn.textContent = "▶ Mở " + ch.name + " — xem ngay trong Silk";
+          elAppNote.textContent = "▶ Mở trong YouTube — xem ngay trên TV, bấm nút Back trên remote để trở lại HayTv";
+          elPlayBtn.textContent = "▶ Mở " + ch.name + " — xem ngay trong YouTube";
           elPlayBtn.classList.add("show");
         } else {
           elNum.textContent = "Mục " + (idx + 1) + " / " + list.length;
@@ -1480,7 +1481,7 @@
          the waiting screen (or a tap on its on-screen button) skips the
          code entirely and lands on the MAIN page, where all three
          sections are right there: 1 • Game Show, 2 • Ẩm Thực and
-         3 • Kho Phim (shows play inside Silk). */
+         3 • Kho Phim (shows open in the YouTube app). */
       function enterWithTvRemote() {
         hasStarted = true;
         showMainPage("gameshow");
@@ -1505,9 +1506,9 @@
         tabFilms.setAttribute("aria-selected", mode === "films" ? "true" : "false");
         nav.setAttribute("aria-label", mode === "gameshow" ? "Danh sách game show" : mode === "food" ? "Danh sách ẩm thực" : "Danh sách kho phim");
         elHint.innerHTML = mode === "gameshow"
-          ? "Bấm <b>▲ ▼ ◀ ▶</b> để di chuyển &nbsp;•&nbsp; Bấm <b>OK</b> để xem show ngay trong Silk &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để quay lại"
+          ? "Bấm <b>▲ ▼ ◀ ▶</b> để di chuyển &nbsp;•&nbsp; Bấm <b>OK</b> để xem show ngay trong YouTube &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để quay lại"
           : mode === "food"
-          ? "Bấm <b>▲ ▼ ◀ ▶</b> để di chuyển &nbsp;•&nbsp; Bấm <b>OK</b> để xem món ngay trong Silk &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để quay lại"
+          ? "Bấm <b>▲ ▼ ◀ ▶</b> để di chuyển &nbsp;•&nbsp; Bấm <b>OK</b> để xem món ngay trong YouTube &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để quay lại"
           : "Bấm <b>▲ ▼ ◀ ▶</b> để di chuyển &nbsp;•&nbsp; Bấm <b>OK</b> để mở mục phim &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để quay lại";
         renderList();
         select(currentIndex(), !!focusFirst);
@@ -1523,20 +1524,24 @@
 
       function flip(dir) { select(currentIndex() + dir, true); }
 
-      /* ---------- Game Show & Ẩm Thực: play inside Silk ----------
-         A show tile is a plain navigation to the YouTube no-cookie
-         embed search player for that show — no iframe, no new tab.
-         The YouTube app does not claim youtube-nocookie.com, so the
-         link stays in the Silk browser, and pressing Back on the
-         remote comes straight back to HayTv. */
+      /* ---------- Game Show & Ẩm Thực: open in the YouTube app ----------
+         A show tile navigates to the YouTube search page for that
+         show, which opens in the YouTube app (the TV has YouTube set
+         as Always for youtube.com links). Pressing Back on the remote
+         comes straight back to HayTv.
+         NOTE Nov 30, 2026: the youtube-nocookie.com embed player was
+         tried first so shows would play inside Silk, but YouTube
+         blocks its embed player in Silk on this TV (Error 153 on
+         every embed, even a plain video), so the app is the only
+         way that plays. Do NOT switch back to nocookie embeds. */
       function openShow(idx) {
         var list = mode === "food" ? FOODS : GAMESHOWS;
         var s = list[idx];
         if (!s) { return; }
         setCurrentIndex(idx);
         select(idx, false);
-        tvToast("▶ Mở " + s.name + " trong Silk…");
-        window.location.href = "https://www.youtube-nocookie.com/embed?listType=search&list=" + encodeURIComponent(s.q || s.name);
+        tvToast("▶ Mở " + s.name + " trong YouTube…");
+        window.location.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.q || s.name);
       }
 
 
@@ -1959,7 +1964,7 @@
         var name = view === "detail" ? elDetailTitle.textContent
           : view === "movies" ? elMoviesTitle.textContent
           : elName.textContent;
-        var msg = { type: "state", name: name, mode: mode, view: view, index: currentIndex(), app: (mode === "gameshow" || mode === "food") ? "Silk" : "" };
+        var msg = { type: "state", name: name, mode: mode, view: view, index: currentIndex(), app: (mode === "gameshow" || mode === "food") ? "YouTube" : "" };
         mtvConns.forEach(function (c) {
           try { if (c.open) { c.send(msg); } } catch (err) {}
         });
