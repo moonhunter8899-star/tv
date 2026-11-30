@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Ryan and Wilson TV Game</title>
+    <script id="hatch-space-target">
+      (() => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const root = document.documentElement;
+        if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+        const widget = params.get("hatch_view") === "widget";
+        root.dataset.hatchView = widget ? "widget" : "app";
+        if (widget) {
+          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+          root.dataset.hatchInstance = params.get("hatch_instance") || "";
+          const sizes = ["small", "medium", "large", "watch", "watch_round"];
+          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+          const style = document.createElement("style");
+          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+          document.head.prepend(style);
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+      :root {
+        --bg: #eef6fb;
+        --bg2: #dceefb;
+        --panel: #ffffff;
+        --panel-edge: #c9dfef;
+        --ink: #17324a;
+        --ink-soft: #47617a;
+        --teal: #0e7c86;
+        --teal-dark: #0a5f66;
+        --coral: #e4572e;
+        --coral-dark: #c7431f;
+        --sun: #f2b01e;
+        --leaf: #3d9970;
+        --leaf-dark: #2c7a57;
+        --good: #1e9e57;
+        --bad: #d64545;
+        --star: #f5a623;
+        --shadow: 0 10px 30px rgba(23, 50, 74, .14);
+        --radius: 22px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1b28;
+          --bg2: #0a141f;
+          --panel: #16303f;
+          --panel-edge: #27506b;
+          --ink: #eef7fd;
+          --ink-soft: #a9c4d8;
+          --teal: #2bb3bf;
+          --teal-dark: #57c7cf;
+          --coral: #ff7a4d;
+          --coral-dark: #ffa07d;
+          --sun: #ffc93c;
+          --leaf: #4cb98a;
+          --leaf-dark: #7fd3ab;
+          --good: #4ade80;
+          --bad: #ff7b7b;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+        color: var(--ink);
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      h1, h2, h3, .display { font-family: "Baloo 2", "Nunito", sans-serif; }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        color: inherit;
+      }
+      button:focus-visible, input:focus-visible {
+        outline: 5px solid var(--sun);
+        outline-offset: 3px;
+      }
+      .screen { display: none; }
+      .screen.active { display: block; }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      /* ---------- Home / role picker ---------- */
+      .home-hero { text-align: center; padding: 26px 10px 6px; }
+      .home-hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 0 0 6px; line-height: 1.05; }
+      .home-hero p { font-size: clamp(1.05rem, 2.6vw, 1.3rem); color: var(--ink-soft); margin: 0 auto; max-width: 34em; font-weight: 700; }
+      .role-grid { display: grid; gap: 16px; margin-top: 28px; }
+      @media (min-width: 720px) { .role-grid { grid-template-columns: 1fr 1fr; } }
+      .role-card {
+        background: var(--panel);
+        border: 3px solid var(--panel-edge);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 26px 22px;
+        text-align: left;
+        display: flex; gap: 18px; align-items: center;
+        width: 100%;
+        min-height: 110px;
+      }
+      .role-card:active { transform: scale(.99); }
+      .role-ico { font-size: 3rem; line-height: 1; flex: 0 0 auto; }
+      .role-card h2 { margin: 0 0 4px; font-size: 1.55rem; }
+      .role-card p { margin: 0; color: var(--ink-soft); font-weight: 700; font-size: 1.02rem; }
+      .role-card.solo { grid-column: 1 / -1; }
+      .home-note { text-align: center; color: var(--ink-soft); font-weight: 700; margin-top: 22px; font-size: .98rem; }
+
+      /* ---------- TV pairing ---------- */
+      .pair-wrap { text-align: center; padding-top: 4vh; }
+      .pair-wrap h2 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); margin: 0 0 8px; }
+      .pair-wrap .sub { color: var(--ink-soft); font-weight: 800; font-size: clamp(1rem, 2.4vw, 1.25rem); margin: 0; }
+      .code-boxes { display: flex; gap: 10px; justify-content: center; margin: 26px 0 10px; flex-wrap: wrap; }
+      .code-digit {
+        width: clamp(52px, 11vw, 84px); height: clamp(64px, 14vw, 104px);
+        background: var(--panel); border: 4px solid var(--teal);
+        border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(2rem, 6vw, 3.4rem);
+        box-shadow: var(--shadow);
+      }
+      .pair-status { font-size: 1.15rem; font-weight: 900; min-height: 1.6em; }
+      .pair-status.ok { color: var(--good); }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        border-radius: 999px; padding: 14px 30px;
+        font-size: 1.15rem; font-weight: 900;
+        min-height: 56px;
+        box-shadow: var(--shadow);
+      }
+      .btn-teal { background: var(--teal); color: #fff; }
+      .btn-coral { background: var(--coral); color: #fff; }
+      .btn-leaf { background: var(--leaf); color: #fff; }
+      .btn-ghost { background: var(--panel); color: var(--ink); border: 3px solid var(--panel-edge); box-shadow: none; }
+      .btn:active { transform: scale(.98); }
+      .btn[disabled] { opacity: .45; pointer-events: none; }
+
+      /* ---------- TV stage ---------- */
+      .stage {
+        position: relative;
+        background: var(--panel);
+        border: 3px solid var(--panel-edge);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        padding: 22px 22px 30px;
+        overflow: hidden;
+        text-align: center;
+      }
+      .stage-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      }
+      .who-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.15rem;
+        padding: 8px 18px; border-radius: 999px; color: #fff;
+      }
+      .who-badge.wilson { background: var(--coral); }
+      .who-badge.ryan { background: var(--leaf); }
+      .stars-bar { font-size: 1.5rem; letter-spacing: 3px; color: var(--star); min-height: 1.4em; }
+      .stars-bar .off { color: var(--panel-edge); }
+      .q-count { font-weight: 900; color: var(--ink-soft); font-size: 1.05rem; }
+      .icon-btn {
+        background: var(--panel); border: 3px solid var(--panel-edge);
+        border-radius: 999px; min-width: 52px; min-height: 52px;
+        font-size: 1.3rem; padding: 6px 14px; font-weight: 900;
+      }
+      .stage-picture { font-size: clamp(4rem, 14vw, 8.5rem); line-height: 1.15; min-height: 1.2em; margin-top: 10px; letter-spacing: 6px; }
+      .stage-picture img.drawing { max-width: min(70vw, 480px); max-height: 300px; border-radius: 14px; border: 3px solid var(--panel-edge); background: #fff; }
+      .stage-q {
+        font-family: "Baloo 2", sans-serif; font-weight: 700;
+        font-size: clamp(1.9rem, 5.6vw, 3.6rem);
+        line-height: 1.15; margin: 10px auto 4px; max-width: 20em;
+      }
+      .stage-story {
+        font-size: clamp(1.15rem, 2.8vw, 1.6rem); font-weight: 700; line-height: 1.5;
+        max-width: 38em; margin: 12px auto 0; text-align: left;
+        background: var(--bg); border-radius: 16px; padding: 16px 20px;
+      }
+      .stage-typing {
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(2rem, 6vw, 3.6rem); color: var(--teal);
+        min-height: 1.2em; letter-spacing: 4px;
+      }
+      .stage-feedback {
+        margin: 16px auto 0; max-width: 30em;
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(1.4rem, 4vw, 2.2rem);
+        border-radius: 18px; padding: 14px 20px; display: none;
+      }
+      .stage-feedback.show { display: block; }
+      .stage-feedback.good { background: #e2f7e9; color: #146c39; }
+      .stage-feedback.try { background: #fdeeda; color: #9a5b00; }
+      @media (prefers-color-scheme: dark) {
+        .stage-feedback.good { background: #123d26; color: #8df0b3; }
+        .stage-feedback.try { background: #4a3405; color: #ffd98a; }
+      }
+      .gentle-star {
+        position: absolute; left: 50%; top: 34%;
+        font-size: 7rem; color: var(--star);
+        transform: translate(-50%, -50%) scale(0);
+        pointer-events: none;
+      }
+      .gentle-star.pop { animation: gentlePop 1.6s ease forwards; }
+      @keyframes gentlePop {
+        0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        35% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        75% { transform: translate(-50%, -60%) scale(1.05); opacity: 1; }
+        100% { transform: translate(-50%, -80%) scale(1); opacity: 0; }
+      }
+      .trophy-box { text-align: center; padding: 18px 10px 6px; }
+      .trophy-box .trophy { font-size: clamp(4.5rem, 14vw, 8rem); }
+      .trophy-box h2 { font-size: clamp(1.9rem, 5vw, 3rem); margin: 6px 0; }
+      .trophy-box p { font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); margin: 0 0 18px; }
+      #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+      /* ---------- Phone ---------- */
+      .phone-head { text-align: center; padding-top: 10px; }
+      .phone-head h2 { font-size: 1.8rem; margin: 0 0 6px; }
+      .phone-head p { color: var(--ink-soft); font-weight: 700; margin: 0; }
+      .code-input {
+        display: block; width: min(340px, 90vw); margin: 20px auto 6px;
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: 2.4rem; text-align: center; letter-spacing: 12px;
+        padding: 12px 8px 12px 20px;
+        border-radius: 18px; border: 4px solid var(--teal);
+        background: var(--panel); color: var(--ink);
+        min-height: 76px;
+      }
+      .conn-status { text-align: center; font-weight: 900; min-height: 1.6em; margin: 10px 0; }
+      .conn-status.ok { color: var(--good); }
+      .conn-status.err { color: var(--bad); }
+      .center { text-align: center; }
+      .kid-grid { display: grid; gap: 16px; margin-top: 20px; }
+      @media (min-width: 620px) { .kid-grid { grid-template-columns: 1fr 1fr; } }
+      .kid-card {
+        border-radius: var(--radius); padding: 24px 18px; text-align: center;
+        border: 4px solid transparent; box-shadow: var(--shadow); width: 100%;
+        min-height: 150px; color: #fff;
+      }
+      .kid-card .face { font-size: 3.4rem; display: block; margin-bottom: 6px; }
+      .kid-card h3 { margin: 0; font-size: 1.9rem; color: #fff; }
+      .kid-card p { margin: 4px 0 0; font-weight: 800; opacity: .92; }
+      .kid-card.wilson { background: var(--coral); }
+      .kid-card.ryan { background: var(--leaf); }
+      .cat-list { display: grid; gap: 12px; margin-top: 18px; }
+      @media (min-width: 620px) { .cat-list { grid-template-columns: 1fr 1fr; } }
+      .cat-btn {
+        background: var(--panel); border: 3px solid var(--panel-edge);
+        border-radius: 18px; padding: 18px; text-align: left;
+        display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px;
+        box-shadow: var(--shadow);
+      }
+      .cat-btn .cat-ico { font-size: 2.2rem; }
+      .cat-btn h3 { margin: 0; font-size: 1.3rem; }
+      .cat-btn p { margin: 2px 0 0; color: var(--ink-soft); font-weight: 700; font-size: .95rem; }
+
+      .pad-q {
+        background: var(--panel); border: 3px solid var(--panel-edge);
+        border-radius: 18px; padding: 14px 18px; text-align: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 700; font-size: 1.45rem;
+        box-shadow: var(--shadow);
+      }
+      .pad-q .pic { display: block; font-size: 2.6rem; margin-bottom: 2px; letter-spacing: 4px; }
+      .pad-feedback { text-align: center; font-weight: 900; font-size: 1.25rem; min-height: 1.6em; margin: 12px 0 2px; }
+      .pad-feedback.good { color: var(--good); }
+      .pad-feedback.try { color: #b97a06; }
+      .choice-grid { display: grid; gap: 12px; margin-top: 14px; }
+      .choice-grid.cols2 { grid-template-columns: 1fr 1fr; }
+      .choice-btn {
+        background: var(--panel); border: 4px solid var(--teal);
+        color: var(--ink); border-radius: 18px;
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: 1.7rem; padding: 18px 10px; min-height: 76px;
+        box-shadow: var(--shadow); width: 100%;
+      }
+      .choice-btn:active { background: var(--teal); color: #fff; }
+      .choice-btn svg { display: block; margin: 0 auto; }
+      .choice-btn .lbl { display: block; font-size: 1.05rem; margin-top: 4px; font-family: "Nunito", sans-serif; font-weight: 900; }
+
+      .entry-display {
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: 2.6rem; text-align: center; letter-spacing: 6px;
+        min-height: 1.3em; margin-top: 10px; color: var(--teal);
+      }
+      .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 340px; margin: 8px auto 0; }
+      .num-btn {
+        background: var(--panel); border: 3px solid var(--panel-edge);
+        border-radius: 16px; font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: 1.9rem; min-height: 64px; box-shadow: var(--shadow);
+      }
+      .num-btn:active { background: var(--bg2); }
+      .num-btn.go { background: var(--good); color: #fff; border-color: transparent; font-size: 1.3rem; }
+      .num-btn.del { font-size: 1.4rem; }
+      .pad-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+      .write-wrap { margin-top: 12px; }
+      #writeCanvas {
+        display: block; width: 100%; max-width: 520px; margin: 0 auto;
+        background: #ffffff; border: 4px dashed var(--teal); border-radius: 18px;
+        touch-action: none;
+      }
+      .hidden { display: none !important; }
+      .solo-stack { display: grid; gap: 18px; }
+      .disconnect-bar {
+        display: none; text-align: center; font-weight: 900; color: var(--bad);
+        padding: 10px; font-size: 1.05rem;
+      }
+      .disconnect-bar.show { display: block; }
+
+      /* ---------- TV target: fit 960x540, no scroll ---------- */
+      html[data-hatch-target="tv"] body { overflow: hidden; height: 100vh; }
+      html[data-hatch-target="tv"] .wrap { max-width: none; padding: 14px 48px; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+      html[data-hatch-target="tv"] .stage-q { font-size: 3.2rem; }
+      html[data-hatch-target="tv"] .stage-picture { font-size: 6.5rem; }
+      html[data-hatch-target="tv"] .home-hero h1 { font-size: 3rem; }
+      html[data-hatch-target="tv"] button:focus-visible { outline-width: 6px; }
+      @media (prefers-reduced-motion: reduce) {
+        .gentle-star.pop { animation: none; opacity: 0; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- ============ HOME ============ -->
+      <section id="screen-home" class="screen active">
+        <div class="home-hero">
+          <h1>Ryan &amp; Wilson TV Game</h1>
+          <p>The question goes on the big TV. The answer gets tapped, typed, or written on the phone.</p>
+        </div>
+        <div class="role-grid">
+          <button class="role-card" id="btnRoleTv">
+            <span class="role-ico" aria-hidden="true">📺</span>
+            <span>
+              <h2>I'm the TV</h2>
+              <p>Open this on the TV. It shows a 6-digit code and the big questions.</p>
+            </span>
+          </button>
+          <button class="role-card" id="btnRolePhone">
+            <span class="role-ico" aria-hidden="true">📱</span>
+            <span>
+              <h2>I'm the Phone</h2>
+              <p>Type the TV's code, pick Ryan or Wilson, and answer on here.</p>
+            </span>
+          </button>
+          <button class="role-card solo" id="btnRoleSolo">
+            <span class="role-ico" aria-hidden="true">🎮</span>
+            <span>
+              <h2>Play on this screen only</h2>
+              <p>No pairing — question and answer pad together on this one device. Good for the projector wall or a tablet.</p>
+            </span>
+          </button>
+        </div>
+        <p class="home-note">TV and phone need internet for the first connect, then they talk straight to each other.</p>
+      </section>
+
+      <!-- ============ TV: PAIRING ============ -->
+      <section id="screen-tv-pair" class="screen">
+        <div class="pair-wrap">
+          <h2>Type this code on the phone</h2>
+          <p class="sub">Open this game on the phone, tap “I'm the Phone,” and enter:</p>
+          <div class="code-boxes" id="codeBoxes" aria-label="Pairing code"></div>
+          <p class="pair-status" id="tvPairStatus">Getting your code…</p>
+          <div class="pad-actions">
+            <button class="btn btn-ghost" id="btnNewCode">New code</button>
+            <button class="btn btn-ghost" id="btnTvBack">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TV: STAGE (also used in solo) ============ -->
+      <section id="screen-stage" class="screen">
+        <div class="stage" id="stageBox">
+          <canvas id="confetti"></canvas>
+          <div class="gentle-star" id="gentleStar" aria-hidden="true">★</div>
+          <div class="stage-top">
+            <span class="who-badge wilson" id="whoBadge">Wilson</span>
+            <span class="stars-bar" id="starsBar" aria-label="Stars earned"></span>
+            <span class="q-count" id="qCount"></span>
+            <button class="icon-btn" id="btnSound" aria-label="Turn sound on or off">🔊</button>
+          </div>
+          <div id="stageMain">
+            <div class="stage-picture" id="stagePicture"></div>
+            <div class="stage-q" id="stageQ">Waiting for the phone…</div>
+            <div class="stage-story hidden" id="stageStory"></div>
+            <div class="stage-typing" id="stageTyping"></div>
+            <div class="stage-feedback" id="stageFeedback"></div>
+          </div>
+          <div id="stageEnd" class="trophy-box hidden">
+            <div class="trophy" aria-hidden="true">🏆</div>
+            <h2 id="endTitle">Great job!</h2>
+            <p id="endText"></p>
+            <button class="btn btn-coral" id="btnStageAgain">Play again — pick on the phone</button>
+          </div>
+        </div>
+        <p class="disconnect-bar" id="tvDisconnect">Phone disconnected. The game is waiting — the phone can reconnect with a new code from the home screen.</p>
+      </section>
+
+      <!-- ============ PHONE: PAIR ============ -->
+      <section id="screen-phone-pair" class="screen">
+        <div class="phone-head">
+          <h2>Connect to the TV</h2>
+          <p>Type the 6-digit code showing on the TV.</p>
+        </div>
+        <input class="code-input" id="codeInput" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" placeholder="------" aria-label="6 digit code from the TV" />
+        <p class="conn-status" id="phoneConnStatus"></p>
+        <div class="center">
+          <button class="btn btn-teal" id="btnConnect">Connect to TV</button>
+          <div class="pad-actions">
+            <button class="btn btn-ghost" id="btnPhoneBack">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PHONE: PICK KID + GAME ============ -->
+      <section id="screen-phone-pick" class="screen">
+        <div class="phone-head">
+          <h2 id="pickTitle">Who is playing?</h2>
+          <p id="pickSub">Tap a name to start.</p>
+        </div>
+        <div class="kid-grid" id="kidGrid">
+          <button class="kid-card wilson" data-kid="wilson">
+            <span class="face" aria-hidden="true">🦊</span>
+            <h3>Wilson</h3>
+            <p>1st grade · math &amp; stories · stars and confetti</p>
+          </button>
+          <button class="kid-card ryan" data-kid="ryan">
+            <span class="face" aria-hidden="true">🐢</span>
+            <h3>Ryan</h3>
+            <p>Pictures first · counting, words &amp; feelings · calm and slow</p>
+          </button>
+        </div>
+        <div class="cat-list hidden" id="catList"></div>
+        <div class="pad-actions">
+          <button class="btn btn-ghost hidden" id="btnPickBack">← Choose again</button>
+        </div>
+      </section>
+
+      <!-- ============ PHONE: ANSWER PAD (also used in solo) ============ -->
+      <section id="screen-pad" class="screen">
+        <div class="pad-q" id="padQ"><span class="pic" id="padPic"></span><span id="padQText">Get ready…</span></div>
+        <p class="pad-feedback" id="padFeedback"></p>
+
+        <div id="padChoices" class="choice-grid"></div>
+
+        <div id="padNumber" class="hidden">
+          <div class="entry-display" id="entryDisplay"></div>
+          <div class="numpad" id="numpad">
+            <button class="num-btn" data-n="1">1</button>
+            <button class="num-btn" data-n="2">2</button>
+            <button class="num-btn" data-n="3">3</button>
+            <button class="num-btn" data-n="4">4</button>
+            <button class="num-btn" data-n="5">5</button>
+            <button class="num-btn" data-n="6">6</button>
+            <button class="num-btn" data-n="7">7</button>
+            <button class="num-btn" data-n="8">8</button>
+            <button class="num-btn" data-n="9">9</button>
+            <button class="num-btn del" data-n="del" aria-label="Delete last digit">⌫</button>
+            <button class="num-btn" data-n="0">0</button>
+            <button class="num-btn go" data-n="go">GO ✓</button>
+          </div>
+        </div>
+
+        <div class="write-wrap hidden" id="writeWrap">
+          <canvas id="writeCanvas" width="520" height="300" aria-label="Write your answer with your finger"></canvas>
+          <div class="pad-actions">
+            <button class="btn btn-ghost" id="btnWriteClear">Clear</button>
+            <button class="btn btn-leaf" id="btnWriteSend">Show it on the TV ✓</button>
+          </div>
+        </div>
+
+        <div class="pad-actions" id="padActions">
+          <button class="btn btn-ghost" id="btnWriteToggle">✏️ Write my answer</button>
+          <button class="btn btn-ghost hidden" id="btnReadMe">🔊 Read it to me</button>
+          <button class="btn btn-ghost" id="btnPadQuit">Pick a new game</button>
+        </div>
+
+        <div id="padEnd" class="center hidden" style="margin-top:18px">
+          <p class="pad-feedback good" id="padEndText"></p>
+          <button class="btn btn-coral" id="btnPadAgain">Play again</button>
+        </div>
+      </section>
+
+    </main>
+
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => Array.from(document.querySelectorAll(s));
+      const rand = (n) => Math.floor(Math.random() * n);
+      const pick = (arr) => arr[rand(arr.length)];
+      const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function showScreen(id) {
+        $$(".screen").forEach((el) => el.classList.toggle("active", el.id === id));
+        window.scrollTo(0, 0);
+      }
+      function moveScreen(id, beforeId) {
+        // Used by solo mode: keep the stage visible above the pad.
+        const el = document.getElementById(id);
+        if (beforeId) document.querySelector("main").insertBefore(el, document.getElementById(beforeId));
+        el.classList.add("active");
+      }
+
+      /* ================= Audio: tiny beeps, no files ================= */
+      let audioCtx = null;
+      function beep(freq, dur, delay, type) {
+        if (!game.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const t = audioCtx.currentTime + (delay || 0);
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || "sine"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        } catch (e) { /* sound is a bonus, never a blocker */ }
+      }
+      const sndGood = () => { beep(660, .14, 0); beep(880, .2, .12); };
+      const sndTry = () => { beep(220, .18, 0, "triangle"); };
+      const sndWin = () => { [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, i * .13)); };
+
+      /* ================= Speech (TV reads stories/questions) ================= */
+      let voicePrimed = false;
+      function primeVoice() {
+        if (voicePrimed || !("speechSynthesis" in window)) return;
+        voicePrimed = true;
+        try { speechSynthesis.getVoices(); } catch (e) {}
+      }
+      function speak(text) {
+        if (!game.sound || !("speechSynthesis" in window) || !text) return;
+        try {
+          speechSynthesis.cancel();
+          setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(text);
+            const vs = speechSynthesis.getVoices();
+            const en = vs.find((v) => /^en[-_]/i.test(v.lang) && /female|zira|samantha|google us/i.test(v.name)) || vs.find((v) => /^en[-_]/i.test(v.lang));
+            if (en) u.voice = en;
+            u.rate = 0.95; u.pitch = 1.05;
+            speechSynthesis.resume();
+            speechSynthesis.speak(u);
+          }, 90);
+        } catch (e) {}
+      }
+
+      /* ================= Content: Wilson stories ================= */
+      const STORIES = [
+        {
+          title: "Milo the Puppy",
+          text: "Milo is a small brown puppy. One morning, Milo saw a red ball roll under the fence. He dug a little hole and squeezed through. Milo got the ball! Then he ran back home, and Mom gave him a big hug.",
+          qs: [
+            { q: "What color is Milo?", choices: ["Brown", "Blue", "Green"], a: "Brown" },
+            { q: "What rolled under the fence?", choices: ["A red ball", "A shoe", "A cup"], a: "A red ball" },
+            { q: "How did Milo get through the fence?", choices: ["He jumped over it", "He dug a little hole", "He opened the gate"], a: "He dug a little hole" }
+          ]
+        },
+        {
+          title: "The Big Rain",
+          text: " dark clouds filled the sky. Rain tap-tap-tapped on the roof. Sara put on her yellow boots and splashed in the puddles. When the sun came back, a rainbow stretched over her house.",
+          qs: [
+            { q: "What did Sara wear in the rain?", choices: ["Yellow boots", "A red hat", "Blue gloves"], a: "Yellow boots" },
+            { q: "What did Sara splash in?", choices: ["The bathtub", "The puddles", "The river"], a: "The puddles" },
+            { q: "What came out when the sun came back?", choices: ["Snow", "A rainbow", "The moon"], a: "A rainbow" }
+          ]
+        },
+        {
+          title: "Luna's Garden",
+          text: "Luna planted tiny seeds in the dirt. Every day she gave them water and sunshine. First a green sprout popped up. Then, one sunny day, a big yellow sunflower opened. Luna smiled. Her flower was taller than she was!",
+          qs: [
+            { q: "What did Luna plant?", choices: ["Tiny seeds", "Rocks", "Apples"], a: "Tiny seeds" },
+            { q: "What grew in the garden?", choices: ["A pumpkin", "A sunflower", "A rose bush"], a: "A sunflower" },
+            { q: "The sunflower was taller than…", choices: ["The house", "Luna", "A tree"], a: "Luna" }
+          ]
+        },
+        {
+          title: "The Lost Kite",
+          text: "Ben flew his kite at the park. Whoosh! The wind blew the kite into a tree. Ben felt sad. His friend Ana climbed up and pulled the kite down. Ben said, “Thank you!” and they flew the kite together.",
+          qs: [
+            { q: "Where did the kite get stuck?", choices: ["In a tree", "In the water", "On a roof"], a: "In a tree" },
+            { q: "Who helped Ben?", choices: ["His teacher", "His friend Ana", "His dog"], a: "His friend Ana" },
+            { q: "How did Ben feel when the kite got stuck?", choices: ["Happy", "Sad", "Sleepy"], a: "Sad" }
+          ]
+        },
+        {
+          title: "Tilly the Turtle",
+          text: "Tilly the turtle was slow, but she never stopped. She walked past the ants. She walked past the sleeping cat. At last, Tilly reached the pond. Splash! She swam and swam. Tilly was the fastest swimmer in the pond!",
+          qs: [
+            { q: "What animal is Tilly?", choices: ["A turtle", "A rabbit", "A frog"], a: "A turtle" },
+            { q: "Where did Tilly go?", choices: ["To the pond", "To school", "To the store"], a: "To the pond" },
+            { q: "What is Tilly the fastest at?", choices: ["Running", "Swimming", "Jumping"], a: "Swimming" }
+          ]
+        }
+      ];
+      STORIES[1].text = STORIES[1].text.trim();
+
+      /* ================= Content: Ryan picture sets ================= */
+      const RYAN_WORDS = [
+        { pic: "🍎", word: "Apple", others: ["Banana", "Dog"] },
+        { pic: "🐶", word: "Dog", others: ["Cat", "Bird"] },
+        { pic: "🐱", word: "Cat", others: ["Fish", "Horse"] },
+        { pic: "🚗", word: "Car", others: ["Bus", "Boat"] },
+        { pic: "🍌", word: "Banana", others: ["Apple", "Egg"] },
+        { pic: "🐠", word: "Fish", others: ["Bird", "Frog"] },
+        { pic: "🌳", word: "Tree", others: ["Flower", "Rock"] },
+        { pic: "⭐", word: "Star", others: ["Moon", "Sun"] },
+        { pic: "🎈", word: "Balloon", others: ["Ball", "Kite"] },
+        { pic: "🦁", word: "Lion", others: ["Tiger", "Bear"] }
+      ];
+      const RYAN_COUNT = [
+        { pic: "🍎", name: "apples" }, { pic: "⭐", name: "stars" },
+        { pic: "🐶", name: "dogs" }, { pic: "🎈", name: "balloons" },
+        { pic: "🍌", name: "bananas" }, { pic: "🐠", name: "fish" }
+      ];
+      const RYAN_FEELINGS = [
+        { pic: "😀", scene: "Sam got a new toy car.", q: "How does Sam feel?", choices: ["Happy", "Sad", "Sleepy"], a: "Happy" },
+        { pic: "😢", scene: "Mia's ice cream fell on the ground.", q: "How does Mia feel?", choices: ["Sad", "Happy", "Hungry"], a: "Sad" },
+        { pic: "👋", scene: "The boy is waving at you.", q: "What do we say?", choices: ["Hello!", "Goodbye!", "Thank you!"], a: "Hello!" },
+        { pic: "🎁", scene: "Grandma gives you a present.", q: "What do we say?", choices: ["Thank you!", "Hello!", "Sorry!"], a: "Thank you!" },
+        { pic: "😴", scene: "It is night. Ben is yawning.", q: "How does Ben feel?", choices: ["Sleepy", "Happy", "Sad"], a: "Sleepy" },
+        { pic: "🤗", scene: "Your friend looks sad.", q: "What can you do?", choices: ["Give a hug", "Run away", "Yell"], a: "Give a hug" }
+      ];
+      const SHAPES = [
+        { name: "circle", color: "red", hex: "#e23b3b" },
+        { name: "square", color: "blue", hex: "#2b6fe2" },
+        { name: "triangle", color: "green", hex: "#2fae5f" },
+        { name: "star", color: "yellow", hex: "#f2b01e" },
+        { name: "circle", color: "blue", hex: "#2b6fe2" },
+        { name: "square", color: "red", hex: "#e23b3b" }
+      ];
+      function shapeSVG(s, size) {
+        const n = size || 74;
+        if (s.name === "circle") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="${s.hex}"/></svg>`;
+        if (s.name === "square") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="10" fill="${s.hex}"/></svg>`;
+        if (s.name === "triangle") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><polygon points="50,10 92,88 8,88" fill="${s.hex}"/></svg>`;
+        return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><polygon points="50,5 62,38 97,38 68,58 79,92 50,71 21,92 32,58 3,38 38,38" fill="${s.hex}"/></svg>`;
+      }
+
+      /* ================= Question generators =================
+         A question: { prompt, pic (emoji text or ''), picHTML, story, choices[], answer, type:'choice'|'number', speak } */
+      function wilsonQuestion(cat) {
+        if (cat === "add") {
+          if (Math.random() < 0.35) {
+            let a = 2 + rand(6), b = 2 + rand(6), c = 1 + rand(Math.max(1, 20 - a - b));
+            return { prompt: `${a} + ${b} + ${c} = ?`, answer: String(a + b + c), type: "number", pic: "" };
+          }
+          const a = 3 + rand(15), b = 1 + rand(20 - a);
+          return { prompt: `${a} + ${b} = ?`, answer: String(a + b), type: "number", pic: "" };
+        }
+        if (cat === "subtract") {
+          const a = 11 + rand(10), b = 2 + rand(a - 3);
+          return { prompt: `${a} − ${b} = ?`, answer: String(a - b), type: "number", pic: "" };
+        }
+        // missing number
+        const form = rand(4);
+        if (form === 0) { const a = 2 + rand(12), c = a + 2 + rand(8); return { prompt: `${a} + ___ = ${c}`, answer: String(c - a), type: "number", pic: "" }; }
+        if (form === 1) { const b = 2 + rand(12), c = b + 2 + rand(8); return { prompt: `___ + ${b} = ${c}`, answer: String(c - b), type: "number", pic: "" }; }
+        if (form === 2) { const a = 11 + rand(10), b = 3 + rand(9); return { prompt: `${a} − ___ = ${a - b}`, answer: String(b), type: "number", pic: "" }; }
+        const b = 2 + rand(9), a = b + 3 + rand(9); return { prompt: `___ − ${b} = ${a - b}`, answer: String(a), type: "number", pic: "" };
+      }
+      function ryanQuestion(cat) {
+        if (cat === "count") {
+          const set = pick(RYAN_COUNT), n = 2 + rand(7);
+          const opts = shuffle([n, n + 1, Math.max(1, n - 1)]).map(String);
+          return { prompt: `How many ${set.name}?`, pic: set.pic.repeat(n), choices: opts, answer: String(n), type: "choice" };
+        }
+        if (cat === "words") {
+          const w = pick(RYAN_WORDS);
+          return { prompt: "What is this?", pic: w.pic, choices: shuffle([w.word].concat(w.others)), answer: w.word, type: "choice", speak: "What is this?" };
+        }
+        if (cat === "feelings") {
+          const f = pick(RYAN_FEELINGS);
+          return { prompt: f.q, pic: f.pic, story: f.scene, choices: shuffle(f.choices.slice()), answer: f.a, type: "choice", speak: f.scene + " " + f.q };
+        }
+        // shapes & colors: choices are shape buttons
+        const target = pick(SHAPES);
+        const pool = shuffle(SHAPES.filter((s) => !(s.name === target.name && s.color === target.color))).slice(0, 2);
+        const opts = shuffle([target].concat(pool));
+        return {
+          prompt: `Tap the ${target.color} ${target.name}`,
+          choices: opts.map((s) => `${s.color} ${s.name}`),
+          choiceHTML: opts.map((s) => shapeSVG(s)),
+          answer: `${target.color} ${target.name}`, type: "choice",
+          speak: `Tap the ${target.color} ${target.name}`
+        };
+      }
+
+      const CATEGORIES = {
+        wilson: [
+          { id: "add", ico: "➕", name: "Adding to 20", desc: "Sums up to 20, even 3 numbers at once" },
+          { id: "subtract", ico: "➖", name: "Take Away", desc: "Subtraction from 11 to 20" },
+          { id: "missing", ico: "❓", name: "Missing Number", desc: "Find the missing number, like 14 − ___ = 9" },
+          { id: "story", ico: "📖", name: "Story Time", desc: "Listen to a story, then answer 3 questions" }
+        ],
+        ryan: [
+          { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
+          { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
+          { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
+          { id: "shapes", ico: "🔷", name: "Colors & Shapes", desc: "Tap the color and shape" }
+        ]
+      };
+      const ROUND_LEN = 8;
+
+      /* ================= Game state (lives on the TV side) ================= */
+      const game = {
+        sound: true, profile: null, category: null,
+        idx: 0, total: ROUND_LEN, stars: 0,
+        q: null, tries: 0, story: null, storyQ: 0,
+        over: false
+      };
+
+      /* ================= Transport =================
+         role: 'tv' | 'phone' | 'solo'. In solo mode the two sides call each other directly. */
+      let role = null;
+      let conn = null;          // PeerJS connection (either side)
+      function sendToPad(msg) {
+        if (role === "solo") { padReceive(msg); }
+        else if (conn && conn.open) { conn.send(msg); }
+      }
+      function sendToTv(msg) {
+        if (role === "solo") { tvReceive(msg); }
+        else if (conn && conn.open) { conn.send(msg); }
+      }
+
+      /* ================= TV side ================= */
+      function tvShowPairing(code) {
+        $("#codeBoxes").innerHTML = code.split("").map((d) => `<span class="code-digit">${d}</span>`).join("");
+      }
+      function tvSetStatus(text, ok) {
+        const el = $("#tvPairStatus");
+        el.textContent = text;
+        el.classList.toggle("ok", !!ok);
+      }
+      function startGame(profile, category) {
+        game.profile = profile; game.category = category;
+        game.idx = 0; game.stars = 0; game.over = false;
+        game.story = category === "story" ? pick(STORIES) : null;
+        game.storyQ = 0;
+        game.total = category === "story" ? 3 : ROUND_LEN;
+        $("#stageMain").classList.remove("hidden");
+        $("#stageEnd").classList.add("hidden");
+        const badge = $("#whoBadge");
+        badge.textContent = profile === "wilson" ? "🦊 Wilson" : "🐢 Ryan";
+        badge.className = "who-badge " + profile;
+        showStage();
+        nextQuestion();
+      }
+      function showStage() {
+        if (role === "solo") {
+          $("#screen-phone-pick").classList.remove("active");
+          $("#screen-stage").classList.add("active");
+          $("#screen-pad").classList.add("active");
+          const main = document.querySelector("main");
+          main.insertBefore($("#screen-stage"), $("#screen-pad"));
+        } else {
+          showScreen("screen-stage");
+        }
+      }
+      function nextQuestion() {
+        game.tries = 0;
+        if (game.category === "story") {
+          const s = game.story, item = s.qs[game.storyQ];
+          game.q = {
+            prompt: item.q, choices: shuffle(item.choices.slice()), answer: item.a, type: "choice",
+            pic: "📖", story: game.storyQ === 0 ? s.text : "",
+            speak: (game.storyQ === 0 ? s.title + ". " + s.text + " " : "") + item.q
+          };
+        } else if (game.profile === "wilson") {
+          game.q = wilsonQuestion(game.category);
+        } else {
+          game.q = ryanQuestion(game.category);
+        }
+        renderStageQuestion();
+        sendToPad({ t: "question", q: publicQ(game.q), idx: game.idx, total: game.total });
+        if (game.q.speak) speak(game.q.speak);
+        else if (game.profile === "wilson" && game.q.type === "number") speak(game.q.prompt.replace("___", "what number"));
+      }
+      function publicQ(q) {
+        return { prompt: q.prompt, pic: q.pic || "", story: q.story || "", choices: q.choices || null, choiceHTML: q.choiceHTML || null, type: q.type, read: !!q.speak };
+      }
+      function renderStageQuestion() {
+        const q = game.q;
+        $("#stagePicture").innerHTML = q.pic ? escapeHTML(q.pic) : "";
+        $("#stageQ").textContent = q.prompt;
+        const st = $("#stageStory");
+        if (q.story) { st.textContent = q.story; st.classList.remove("hidden"); } else { st.classList.add("hidden"); }
+        $("#stageTyping").textContent = "";
+        setStageFeedback("");
+        renderStars();
+        $("#qCount").textContent = `Question ${game.idx + 1} of ${game.total}`;
+      }
+      function escapeHTML(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+      function renderStars() {
+        let html = "";
+        for (let i = 0; i < game.total; i++) html += i < game.stars ? "★" : '<span class="off">★</span>';
+        $("#starsBar").innerHTML = html;
+      }
+      function setStageFeedback(text, kind) {
+        const el = $("#stageFeedback");
+        el.textContent = text || "";
+        el.className = "stage-feedback" + (text ? " show " + (kind || "") : "");
+      }
+      function tvReceive(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === "start") { primeVoice(); startGame(msg.profile, msg.category); }
+        else if (msg.t === "typing") { $("#stageTyping").textContent = msg.value ? msg.value : ""; }
+        else if (msg.t === "answer") { checkAnswer(msg.value); }
+        else if (msg.t === "drawing") { receiveDrawing(msg.img); }
+        else if (msg.t === "read") { if (game.q) speak(game.q.speak || (game.q.story ? game.q.story + " " : "") + game.q.prompt); }
+        else if (msg.t === "quit") { game.over = true; setStageFeedback(""); $("#stageQ").textContent = "Pick a new game on the phone!"; $("#stagePicture").textContent = "🎮"; $("#stageStory").classList.add("hidden"); sendToPad({ t: "idle" }); }
+      }
+      function checkAnswer(value) {
+        if (!game.q || game.over) return;
+        const ok = String(value).trim().toLowerCase() === String(game.q.answer).trim().toLowerCase();
+        if (ok) {
+          game.stars++;
+          renderStars();
+          if (game.profile === "wilson") { sndGood(); fireConfetti(70); setStageFeedback(pick(["⭐ Great job!", "⭐ That's right!", "⭐ You got it!"]), "good"); }
+          else { sndGood(); gentleStarPop(); setStageFeedback(pick(["⭐ Good job!", "⭐ Yes! Well done.", "⭐ That's right."]), "good"); }
+          sendToPad({ t: "feedback", ok: true });
+          advance(1500);
+        } else {
+          game.tries++;
+          sndTry();
+          const maxTries = game.profile === "ryan" ? Infinity : 2;
+          if (game.tries >= maxTries) {
+            setStageFeedback(`The answer is ${game.q.answer}. Let's keep going!`, "try");
+            sendToPad({ t: "feedback", ok: false, reveal: game.q.answer });
+            advance(2400);
+          } else {
+            setStageFeedback(game.profile === "ryan" ? "Good try. Look again — you can do it." : "Not quite — try again!", "try");
+            sendToPad({ t: "feedback", ok: false });
+          }
+        }
+      }
+      function receiveDrawing(img) {
+        if (game.over) return;
+        game.stars++;
+        renderStars();
+        $("#stagePicture").innerHTML = `<img class="drawing" src="${img}" alt="Answer written on the phone" />`;
+        $("#stageTyping").textContent = "";
+        if (game.profile === "wilson") { sndGood(); fireConfetti(70); } else { sndGood(); gentleStarPop(); }
+        setStageFeedback("⭐ Great writing! I can see it on the TV!", "good");
+        sendToPad({ t: "feedback", ok: true, drawing: true });
+        advance(1900);
+      }
+      function advance(delay) {
+        setTimeout(() => {
+          game.idx++;
+          if (game.category === "story") game.storyQ++;
+          if (game.idx >= game.total) endRound();
+          else nextQuestion();
+        }, delay);
+      }
+      function endRound() {
+        game.over = true;
+        $("#stageMain").classList.add("hidden");
+        const end = $("#stageEnd");
+        end.classList.remove("hidden");
+        const name = game.profile === "wilson" ? "Wilson" : "Ryan";
+        $("#endTitle").textContent = game.stars === game.total ? `Perfect round, ${name}!` : `Great job, ${name}!`;
+        $("#endText").textContent = `You earned ${game.stars} of ${game.total} stars.`;
+        renderStars();
+        if (game.profile === "wilson") { sndWin(); fireConfetti(160); } else { sndGood(); }
+        sendToPad({ t: "end", stars: game.stars, total: game.total, name });
+        speak(`Great job, ${name}! You earned ${game.stars} stars.`);
+      }
+
+      /* ================= Confetti (Wilson) + gentle star (Ryan) ================= */
+      const confettiCanvas = $("#confetti"), cctx = confettiCanvas.getContext("2d");
+      let confettiPieces = [], confettiRunning = false;
+      function fireConfetti(n) {
+        if (reducedMotion) return;
+        const box = $("#stageBox");
+        confettiCanvas.width = box.clientWidth; confettiCanvas.height = box.clientHeight;
+        const colors = ["#e4572e", "#f2b01e", "#0e7c86", "#3d9970", "#2b6fe2"];
+        for (let i = 0; i < n; i++) {
+          confettiPieces.push({
+            x: Math.random() * confettiCanvas.width, y: -20 - Math.random() * 120,
+            w: 7 + Math.random() * 7, h: 10 + Math.random() * 8,
+            vy: 2.2 + Math.random() * 2.6, vx: -1 + Math.random() * 2,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+            color: pick(colors)
+          });
+        }
+        if (!confettiRunning) { confettiRunning = true; requestAnimationFrame(confettiTick); }
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiPieces = confettiPieces.filter((p) => p.y < confettiCanvas.height + 30);
+        for (const p of confettiPieces) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+          cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        if (confettiPieces.length) requestAnimationFrame(confettiTick);
+        else { confettiRunning = false; cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height); }
+      }
+      function gentleStarPop() {
+        if (reducedMotion) return;
+        const s = $("#gentleStar");
+        s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop");
+      }
+
+      /* ================= Phone / pad side ================= */
+      let padQ = null, entry = "";
+      function padReceive(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === "question") { renderPadQuestion(msg.q); }
+        else if (msg.t === "feedback") {
+          const fb = $("#padFeedback");
+          if (msg.ok) { fb.textContent = msg.drawing ? "⭐ On the TV! Great writing!" : "⭐ That's right!"; fb.className = "pad-feedback good"; }
+          else if (msg.reveal) { fb.textContent = `The answer was ${msg.reveal}. Next one coming!`; fb.className = "pad-feedback try"; }
+          else { fb.textContent = "Good try — have another go!"; fb.className = "pad-feedback try"; }
+        }
+        else if (msg.t === "end") {
+          $("#padEndText").textContent = `🏆 ${msg.name} earned ${msg.stars} of ${msg.total} stars!`;
+          $("#padEnd").classList.remove("hidden");
+          $("#padChoices").innerHTML = "";
+          $("#padNumber").classList.add("hidden");
+          $("#padQText").textContent = "All done!";
+          $("#padPic").textContent = "🏆";
+          $("#padFeedback").textContent = "";
+        }
+        else if (msg.t === "idle") { showPickScreen(); }
+      }
+      function renderPadQuestion(q) {
+        padQ = q; entry = "";
+        $("#padEnd").classList.add("hidden");
+        $("#padFeedback").textContent = "";
+        $("#padPic").textContent = q.pic || "";
+        $("#padQText").textContent = q.prompt;
+        $("#entryDisplay").textContent = "";
+        $("#btnReadMe").classList.toggle("hidden", !(q.read || role === "solo"));
+        const ch = $("#padChoices");
+        ch.innerHTML = "";
+        $("#padNumber").classList.add("hidden");
+        $("#writeWrap").classList.add("hidden");
+        if (q.type === "choice" && q.choices) {
+          ch.className = "choice-grid" + (q.choices.length > 2 ? "" : " cols2");
+          q.choices.forEach((c, i) => {
+            const b = document.createElement("button");
+            b.className = "choice-btn";
+            if (q.choiceHTML && q.choiceHTML[i]) { b.innerHTML = q.choiceHTML[i] + `<span class="lbl">${escapeHTML(c)}</span>`; }
+            else b.textContent = c;
+            b.addEventListener("click", () => { primeAudio(); sendToTv({ t: "answer", value: c }); });
+            ch.appendChild(b);
+          });
+        } else {
+          $("#padNumber").classList.remove("hidden");
+        }
+        if (role !== "solo") showScreen("screen-pad");
+        else { $("#screen-pad").classList.add("active"); window.scrollTo(0, document.body.scrollHeight); }
+      }
+      function primeAudio() { if (game.sound) { beep(0, 0.01, 0); } primeVoice(); }
+
+      /* numpad */
+      $("#numpad").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-n]"); if (!b) return;
+        primeAudio();
+        const v = b.dataset.n;
+        if (v === "del") entry = entry.slice(0, -1);
+        else if (v === "go") {
+          if (entry !== "") { sendToTv({ t: "answer", value: entry }); entry = ""; }
+        } else if (entry.length < 3) entry += v;
+        $("#entryDisplay").textContent = entry;
+        sendToTv({ t: "typing", value: entry });
+        if (v === "go") $("#entryDisplay").textContent = "";
+      });
+
+      /* write pad */
+      const wc = $("#writeCanvas"), wctx = wc.getContext("2d");
+      wctx.lineWidth = 9; wctx.lineCap = "round"; wctx.lineJoin = "round"; wctx.strokeStyle = "#17324a";
+      let drawing = false, lastPt = null;
+      function canvasPt(e) {
+        const r = wc.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (wc.width / r.width), y: (e.clientY - r.top) * (wc.height / r.height) };
+      }
+      wc.addEventListener("pointerdown", (e) => { drawing = true; lastPt = canvasPt(e); wc.setPointerCapture(e.pointerId); });
+      wc.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        const p = canvasPt(e);
+        wctx.beginPath(); wctx.moveTo(lastPt.x, lastPt.y); wctx.lineTo(p.x, p.y); wctx.stroke();
+        lastPt = p;
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => wc.addEventListener(ev, () => { drawing = false; }));
+      $("#btnWriteClear").addEventListener("click", () => wctx.clearRect(0, 0, wc.width, wc.height));
+      $("#btnWriteToggle").addEventListener("click", () => { $("#writeWrap").classList.toggle("hidden"); });
+      $("#btnWriteSend").addEventListener("click", () => {
+        primeAudio();
+        sendToTv({ t: "drawing", img: wc.toDataURL("image/png") });
+        wctx.clearRect(0, 0, wc.width, wc.height);
+        $("#writeWrap").classList.add("hidden");
+      });
+      $("#btnReadMe").addEventListener("click", () => {
+        if (role === "solo") { if (game.q) speak(game.q.speak || game.q.prompt); }
+        else sendToTv({ t: "read" });
+      });
+      $("#btnPadQuit").addEventListener("click", () => {
+        if (role === "solo") { sendToTv({ t: "quit" }); showPickScreen(); }
+        else { sendToTv({ t: "quit" }); showPickScreen(); }
+      });
+      $("#btnPadAgain").addEventListener("click", () => showPickScreen());
+
+      /* ================= Pick kid + category (phone side) ================= */
+      let pickedKid = null;
+      function showPickScreen() {
+        pickedKid = null;
+        $("#kidGrid").classList.remove("hidden");
+        $("#catList").classList.add("hidden");
+        $("#btnPickBack").classList.add("hidden");
+        $("#pickTitle").textContent = "Who is playing?";
+        $("#pickSub").textContent = "Tap a name to start.";
+        if (role === "solo") {
+          $$(".screen").forEach((el) => el.classList.remove("active"));
+          showScreen("screen-phone-pick");
+        } else showScreen("screen-phone-pick");
+      }
+      $$(".kid-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          primeAudio();
+          pickedKid = card.dataset.kid;
+          $("#pickTitle").textContent = pickedKid === "wilson" ? "Wilson — pick a game" : "Ryan — pick a game";
+          $("#pickSub").textContent = pickedKid === "wilson" ? "Stars, confetti, and a trophy at the end." : "Nice and calm. Take all the time you need.";
+          $("#kidGrid").classList.add("hidden");
+          $("#btnPickBack").classList.remove("hidden");
+          const list = $("#catList");
+          list.innerHTML = "";
+          CATEGORIES[pickedKid].forEach((c) => {
+            const b = document.createElement("button");
+            b.className = "cat-btn";
+            b.innerHTML = `<span class="cat-ico" aria-hidden="true">${c.ico}</span><span><h3>${c.name}</h3><p>${c.desc}</p></span>`;
+            b.addEventListener("click", () => {
+              primeAudio();
+              $("#padEnd").classList.add("hidden");
+              $("#padFeedback").textContent = "";
+              $("#padQText").textContent = "Get ready…";
+              $("#padPic").textContent = "🎮";
+              if (role !== "solo") showScreen("screen-pad");
+              sendToTv({ t: "start", profile: pickedKid, category: c.id });
+              if (role === "solo") { /* stage + pad both shown by startGame */ }
+            });
+            list.appendChild(b);
+          });
+          list.classList.remove("hidden");
+        });
+      });
+      $("#btnPickBack").addEventListener("click", showPickScreen);
+
+      /* ================= Sound toggle ================= */
+      $("#btnSound").addEventListener("click", () => {
+        game.sound = !game.sound;
+        $("#btnSound").textContent = game.sound ? "🔊" : "🔇";
+        if (!game.sound && "speechSynthesis" in window) speechSynthesis.cancel();
+        if (game.sound) primeAudio();
+      });
+      $("#btnStageAgain").addEventListener("click", () => { sendToPad({ t: "idle" }); if (role === "solo") showPickScreen(); });
+
+      /* ================= Pairing with PeerJS ================= */
+      const PEER_PREFIX = "rw-tv-game-";
+      let myPeer = null;
+      function makeCode() { return String(100000 + rand(900000)); }
+      function destroyPeer() { try { if (myPeer) myPeer.destroy(); } catch (e) {} myPeer = null; conn = null; }
+
+      function startTvHost(code) {
+        destroyPeer();
+        tvSetStatus("Getting your code…", false);
+        if (typeof Peer === "undefined") { tvSetStatus("No internet for pairing — try “Play on this screen only.”", false); return; }
+        myPeer = new Peer(PEER_PREFIX + code);
+        myPeer.on("open", () => { tvShowPairing(code); tvSetStatus("Waiting for the phone…", false); });
+        myPeer.on("connection", (c) => {
+          conn = c;
+          c.on("open", () => {
+            tvSetStatus("Phone connected! Pick Ryan or Wilson on the phone.", true);
+            setTimeout(() => { if (!game.profile) { /* stay until a game starts */ } }, 10);
+            setTimeout(() => showStage(), 900);
+            $("#stageQ").textContent = "Pick Ryan or Wilson on the phone!";
+            $("#stagePicture").textContent = "👋";
+            $("#tvDisconnect").classList.remove("show");
+          });
+          c.on("data", (d) => tvReceive(d));
+          c.on("close", () => { $("#tvDisconnect").classList.add("show"); });
+        });
+        myPeer.on("error", (err) => {
+          if (err.type === "unavailable-id") { const c2 = makeCode(); tvShowPairing(c2); startTvHost(c2); }
+          else tvSetStatus("Pairing hiccup — tap “New code” to try again.", false);
+        });
+      }
+      function startPhoneClient(code) {
+        destroyPeer();
+        const st = $("#phoneConnStatus");
+        st.textContent = "Connecting…"; st.className = "conn-status";
+        if (typeof Peer === "undefined") { st.textContent = "No internet for pairing right now."; st.className = "conn-status err"; return; }
+        myPeer = new Peer();
+        myPeer.on("open", () => {
+          conn = myPeer.connect(PEER_PREFIX + code, { reliable: true });
+          let settled = false;
+          conn.on("open", () => {
+            settled = true;
+            st.textContent = "Connected to the TV!"; st.className = "conn-status ok";
+            conn.on("data", (d) => padReceive(d));
+            setTimeout(showPickScreen, 500);
+          });
+          conn.on("error", () => { if (!settled) { st.textContent = "Couldn't reach the TV. Check the code and try again."; st.className = "conn-status err"; } });
+          setTimeout(() => { if (!settled) { st.textContent = "Still looking for the TV… check the code is right and the TV page is open."; st.className = "conn-status err"; } }, 9000);
+        });
+        myPeer.on("error", (err) => {
+          if (err.type === "peer-unavailable") { st.textContent = "That code didn't find a TV. Check the 6 digits and try again."; st.className = "conn-status err"; }
+          else { st.textContent = "Connection hiccup — try again."; st.className = "conn-status err"; }
+        });
+      }
+
+      /* ================= Home / role wiring ================= */
+      $("#btnRoleTv").addEventListener("click", () => {
+        role = "tv"; primeVoice();
+        showScreen("screen-tv-pair");
+        const code = makeCode();
+        tvShowPairing(code);
+        startTvHost(code);
+        $("#btnNewCode").focus();
+      });
+      $("#btnNewCode").addEventListener("click", () => { const code = makeCode(); tvShowPairing(code); startTvHost(code); });
+      $("#btnTvBack").addEventListener("click", () => { destroyPeer(); role = null; showScreen("screen-home"); });
+      $("#btnRolePhone").addEventListener("click", () => {
+        role = "phone";
+        showScreen("screen-phone-pair");
+        setTimeout(() => $("#codeInput").focus(), 60);
+      });
+      $("#btnPhoneBack").addEventListener("click", () => { destroyPeer(); role = null; showScreen("screen-home"); });
+      $("#btnConnect").addEventListener("click", () => {
+        const code = $("#codeInput").value.replace(/\D/g, "");
+        if (code.length !== 6) { const st = $("#phoneConnStatus"); st.textContent = "The code is 6 digits — check the TV."; st.className = "conn-status err"; return; }
+        primeAudio();
+        startPhoneClient(code);
+      });
+      $("#codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnConnect").click(); });
+      $("#btnRoleSolo").addEventListener("click", () => {
+        role = "solo"; primeVoice();
+        showPickScreen();
+      });
+
+      /* On a real TV target, go straight to the TV screen. */
+      if (document.documentElement.dataset.hatchTarget === "tv") {
+        $("#btnRoleTv").click();
+      }
+    </script>
+</body>
+</html>
