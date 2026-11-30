@@ -1344,10 +1344,11 @@
       ];
 
       /* Game Show & Ẩm Thực Việt Nam: each tile opens a YouTube search
-         for that show (see openShow below). Plain youtube.com links —
-         on the Fire TV Silk browser they open the YouTube app, and
-         Back on the remote comes straight back to Mom TV. No iframes,
-         no guessed channel/video URLs — search links always work. */
+         player for that show (see openShow below). The player uses the
+         youtube-nocookie.com embed — the YouTube app does NOT claim
+         that domain, so it plays INSIDE the Silk browser, and Back on
+         the remote comes straight back to Mom TV. No iframes, no
+         guessed channel/video URLs — search links always work. */
       var SHOWS = [
         { group: "Game Show Việt Nam", code: "G1", name: "Ai Là Triệu Phú", desc: "Hỏi đáp kiến thức — ai là triệu phú", q: "Ai Là Triệu Phú" },
         { group: "Game Show Việt Nam", code: "G2", name: "Nhanh Như Chớp", desc: "Đố vui tốc độ — trả lời thật nhanh", q: "Nhanh Như Chớp" },
@@ -1503,8 +1504,8 @@
           elDownLabel.textContent = "Mục sau";
           elPoster.classList.remove("show");
           elOpenBtn.classList.remove("show");
-          elAppNote.textContent = "▶ Mở trong YouTube — bấm nút Back trên remote để trở lại Mom TV";
-          elPlayBtn.textContent = "▶ Mở " + ch.name + " trong YouTube";
+          elAppNote.textContent = "▶ Mở trong Silk — xem ngay trên TV, bấm nút Back trên remote để trở lại Mom TV";
+          elPlayBtn.textContent = "▶ Mở " + ch.name + " — xem ngay trong Silk";
           elPlayBtn.classList.add("show");
         } else {
           elNum.textContent = "Mục " + (idx + 1) + " / " + list.length;
@@ -1853,7 +1854,7 @@
          the waiting screen (or a tap on its on-screen button) skips the
          code entirely and lands on the MAIN page, where all three
          sections are right there: 1 • TV Trực Tiếp (the channel grid),
-         2 • Kho Phim (the movie list) and 3 • Game Show (YouTube shows). */
+         2 • Kho Phim (the movie list) and 3 • Game Show (shows play inside Silk). */
       function enterWithTvRemote() {
         hasStarted = true;
         showMainPage("live");
@@ -1923,7 +1924,7 @@
         elHint.innerHTML = mode === "live"
           ? "Bấm <b>▲ ▼</b> để xem kênh &nbsp;•&nbsp; Bấm <b>số kênh</b> hoặc nút <b>▶ Phát</b> là kênh phát ngay trên TV &nbsp;•&nbsp; Bấm <b>◀ ▶</b> để qua Kho Phim và Game Show"
           : mode === "shows"
-          ? "Bấm <b>▲ ▼</b> để đổi show &nbsp;•&nbsp; Bấm <b>OK</b> hoặc bấm vào show để mở trong YouTube &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote trong YouTube để trở lại Mom TV &nbsp;•&nbsp; Bấm <b>◀</b> để về Kho Phim"
+          ? "Bấm <b>▲ ▼</b> để đổi show &nbsp;•&nbsp; Bấm <b>OK</b> hoặc bấm vào show để xem ngay trong Silk &nbsp;•&nbsp; Bấm nút <b>Back</b> trên remote để trở lại Mom TV &nbsp;•&nbsp; Bấm <b>◀</b> để về Kho Phim"
           : "Bấm <b>▲ ▼</b> để đổi mục phim &nbsp;•&nbsp; Bấm vào mục để xem hình phim &nbsp;•&nbsp; Bấm <b>◀</b> để về TV Trực Tiếp &nbsp;•&nbsp; Bấm <b>▶</b> để qua Game Show";
         renderList();
         select(currentIndex(), !!focusFirst);
@@ -1931,18 +1932,19 @@
 
       function flip(dir) { select(currentIndex() + dir, true); }
 
-      /* ---------- Game Show & Ẩm Thực: open in the YouTube app ----------
-         A show tile is a plain navigation to a YouTube search for that
-         show — no iframe, no new tab. On the Fire TV Silk browser a
-         youtube.com link opens the YouTube app, and pressing Back on
-         the remote comes straight back to Mom TV. */
+      /* ---------- Game Show & Ẩm Thực: play inside Silk ----------
+         A show tile is a plain navigation to the YouTube no-cookie
+         embed search player for that show — no iframe, no new tab.
+         The YouTube app does not claim youtube-nocookie.com, so the
+         link stays in the Silk browser, and pressing Back on the
+         remote comes straight back to Mom TV. */
       function openShow(idx) {
         var s = SHOWS[idx];
         if (!s) { return; }
         setCurrentIndex(idx);
         select(idx, false);
-        tvToast("▶ Mở " + s.name + " trong YouTube…");
-        window.location.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.q || s.name);
+        tvToast("▶ Mở " + s.name + " trong Silk…");
+        window.location.href = "https://www.youtube-nocookie.com/embed?listType=search&list=" + encodeURIComponent(s.q || s.name);
       }
 
       /* ---------- Kho Phim: poster grid ---------- */
@@ -2370,7 +2372,7 @@
           var s = SHOWS[currentShow];
           name = s.name;
           desc = s.desc;
-          note = "Bấm OK trên điện thoại để mở trong YouTube";
+          note = "Bấm OK trên điện thoại để xem ngay trong Silk";
         } else {
           var f = FILMS[currentFilm];
           name = f.name;
@@ -2389,7 +2391,7 @@
         var name = view === "detail" ? elDetailTitle.textContent
           : view === "movies" ? elMoviesTitle.textContent
           : elName.textContent;
-        var msg = { type: "state", name: name, mode: mode, view: view, index: currentIndex(), app: mode === "live" ? CHANNELS[currentLive].app : mode === "shows" ? "YouTube" : "" };
+        var msg = { type: "state", name: name, mode: mode, view: view, index: currentIndex(), app: mode === "live" ? CHANNELS[currentLive].app : mode === "shows" ? "Silk" : "" };
         mtvConns.forEach(function (c) {
           try { if (c.open) { c.send(msg); } } catch (err) {}
         });

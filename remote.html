@@ -534,7 +534,7 @@
             if (/trang chính|main page/i.test(nm)) { chanIdx = -1; showMainPageState(); return; }
             onMainPage = false;
             nowChan.textContent = nm;
-            nowMeta.textContent = msg.view === "detail" ? "Đang mở trên TV" : (msg.mode === "films" ? "Kho Phim — đang mở trên TV" : msg.mode === "shows" ? "Game Show — mở trong YouTube" : "Đang mở trên TV");
+            nowMeta.textContent = msg.view === "detail" ? "Đang mở trên TV" : (msg.mode === "films" ? "Kho Phim — đang mở trên TV" : msg.mode === "shows" ? "Game Show — đang mở trong Silk" : "Đang mở trên TV");
             nowLogoBox.hidden = true;
             clearChanHighlight();
             renderSteps();
@@ -561,7 +561,7 @@
               sendToTv({ type: "cmd", cmd: "back" });
               return;
             case "movies": toast("🎬 Mở Kho Phim"); onMainPage = false; nowMeta.textContent = "Kho Phim — chọn phim, chọn tập"; renderSteps(); break;
-            case "shows": toast("🎮 Mở Game Show"); onMainPage = false; nowMeta.textContent = "Game Show — chọn show để mở trong YouTube"; renderSteps(); break;
+            case "shows": toast("🎮 Mở Game Show"); onMainPage = false; nowMeta.textContent = "Game Show — chọn show để xem ngay trong Silk"; renderSteps(); break;
             case "chup":
               /* From the main page, ▲ starts the first channel; while watching it flips forward */
               setChannel(chanIdx < 0 ? 0 : chanIdx + 1);
