@@ -1279,12 +1279,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         this._ws = null;
         this.on = function (ev, fn) { (self._h[ev] = self._h[ev] || []).push(fn); return self; };
         this._emit = function (ev, arg) { (self._h[ev] || []).slice().forEach((fn) => { try { fn(arg); } catch (e) {} }); };
-        this.send = function (obj) { try { if (self._ws && self._ws.readyState === 1) self._ws.send(JSON.stringify(obj)); } catch (e) {} };
+        this._q = []; // messages sent while the socket is still connecting
+        this.send = function (obj) {
+          try {
+            if (!self._ws) return;
+            if (self._ws.readyState === 1) self._ws.send(JSON.stringify(obj));
+            else if (self._ws.readyState === 0) self._q.push(obj); // queue it, flush on open
+            // readyState 2/3: socket dying/dead — drop; the close handler surfaces it
+          } catch (e) {}
+        };
         this.close = function () { try { if (self._ws) self._ws.close(); } catch (e) {} };
         this.destroy = this.close;
         const ws = new WebSocket(RELAY_URL + code + "?role=" + role);
         this._ws = ws;
-        ws.addEventListener("open", () => { self.open = true; self._emit("open"); });
+        ws.addEventListener("open", () => { self.open = true; self._emit("open"); const q = self._q; self._q = []; q.forEach((o) => { try { self._ws.send(JSON.stringify(o)); } catch (e) {} }); });
         ws.addEventListener("message", (e) => {
           let d;
           try { d = JSON.parse(e.data); } catch (err) { return; }
@@ -1328,7 +1336,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         });
         link.on("data", (d) => tvReceive(d));
         link.on("peer-left", () => { $("#tvDisconnect").classList.add("show"); });
-        link.on("close", () => { if (myPeer === link && !conn) tvSetStatus("Pairing hiccup — tap “New code” to try again.", false); });
+        link.on("close", () => { if (myPeer === link) { showScreen("screen-tv-pair"); tvSetStatus("Pairing hiccup — tap 'New code' to try again.", false); } });
         link.on("error", (err) => {
           if (err && err.type === "taken") { const c2 = makeCode(); tvShowPairing(c2); startTvHost(c2); }
           else tvSetStatus("Pairing hiccup — tap “New code” to try again.", false);
@@ -1353,7 +1361,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         };
         link.on("peer", () => settle());
         link.on("data", (d) => { settle(); padReceive(d); });
-        link.on("close", () => { if (!settled && !failed && myPeer === link) { st.textContent = "Connection hiccup — try again."; st.className = "conn-status err"; } });
+        // If the link dies after pairing (or the TV goes away), do NOT sit
+        // stuck on "Get ready…" forever: drop back to the pair screen with
+        // the code still filled in, so one tap on Connect retries.
+        const dropToPair = () => {
+          if (failed || myPeer !== link) return;
+          st.textContent = "Connection hiccup — tap Connect to try again.";
+          st.className = "conn-status err";
+          showScreen("screen-phone-pair");
+        };
+        link.on("peer-left", () => dropToPair());
+        link.on("close", () => dropToPair());
         link.on("error", (err) => {
           if (settled) return;
           if (err && err.type === "no-tv") { failed = true; st.textContent = "That code didn't find a TV. Check the 6 digits and try again."; st.className = "conn-status err"; }
