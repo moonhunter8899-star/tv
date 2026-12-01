@@ -10,7 +10,7 @@
       (() => {
         const params = new URLSearchParams(location.hash.slice(1));
         const root = document.documentElement;
-        if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+        if (params.get("hatch_target") === "tv" || /AFT/.test(navigator.userAgent)) root.dataset.hatchTarget = "tv";
         const widget = params.get("hatch_view") === "widget";
         root.dataset.hatchView = widget ? "widget" : "app";
         if (widget) {
@@ -148,7 +148,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         box-shadow: var(--shadow);
         display: inline-block; padding: 16px 18px 10px; margin: 14px auto 4px;
       }
-      .qr-box img { display: block; margin: 0 auto; image-rendering: pixelated; }
+      .qr-box img { display: block; margin: 0 auto; image-rendering: pixelated; max-width: 100%; height: auto; }
       .qr-cap { margin: 8px 0 4px; font-weight: 900; color: var(--ink-soft); font-size: 1.05rem; }
       .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -335,13 +335,31 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       .disconnect-bar.show { display: block; }
 
-      /* ---------- TV target: fit 960x540, no scroll ---------- */
+      /* ---------- TV target: fit any TV size, no scroll ---------- */
       html[data-hatch-target="tv"] body { overflow: hidden; height: 100vh; }
       html[data-hatch-target="tv"] .wrap { max-width: none; padding: 14px 48px; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
-      html[data-hatch-target="tv"] .stage-q { font-size: 3.2rem; }
-      html[data-hatch-target="tv"] .stage-picture { font-size: 6.5rem; }
+      html[data-hatch-target="tv"] .stage-q { font-size: clamp(1.7rem, 6vh, 3.2rem); }
+      html[data-hatch-target="tv"] .stage-picture { font-size: clamp(3rem, 13vh, 6.5rem); }
+      html[data-hatch-target="tv"] .stage-story { font-size: clamp(1rem, 2.6vh, 1.4rem); }
       html[data-hatch-target="tv"] .home-hero h1 { font-size: 3rem; }
       html[data-hatch-target="tv"] button:focus-visible { outline-width: 6px; }
+      /* Pair screen on a TV: shrink the code + QR so the whole screen fits, even on a short (720p) TV. */
+      html[data-hatch-target="tv"] .pair-wrap { padding-top: 0; }
+      html[data-hatch-target="tv"] .code-boxes { margin: 12px 0 6px; }
+      html[data-hatch-target="tv"] .code-digit { width: clamp(52px, 9vh, 84px); height: clamp(64px, 11vh, 104px); font-size: clamp(2rem, 6vh, 3.4rem); }
+      html[data-hatch-target="tv"] .qr-box img { max-width: min(46vh, 320px); height: auto; }
+      /* Any short screen (small TV or short window): tighten the pair screen so nothing scrolls off. */
+      @media (max-height: 800px) {
+        .pair-wrap { padding-top: 1vh; }
+        .code-boxes { margin: 12px 0 6px; }
+        .qr-box { padding: 10px 12px 6px; margin: 8px auto 2px; }
+      }
+      @media (max-height: 620px) {
+        .qr-box img { max-width: 200px; height: auto; }
+      }
+      /* While the TV is reading out loud, the speaker button pulses so you can see it talking. */
+      body.speaking #btnSound { animation: speakPulse 1s ease-in-out infinite; }
+      @keyframes speakPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
       @media (prefers-reduced-motion: reduce) {
         .gentle-star.pop { animation: none; opacity: 0; }
         * { transition: none !important; }
@@ -524,6 +542,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const rand = (n) => Math.floor(Math.random() * n);
       const pick = (arr) => arr[rand(arr.length)];
       const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      /* Deal without repeats: shuffle each pool into a bag, deal one at a
+         time, reshuffle only when the bag is empty. The same question never
+         comes back until every other question has had a turn. */
+      const _bags = {};
+      function deal(pool, key) {
+        let bag = _bags[key];
+        if (!bag || bag.length === 0) bag = _bags[key] = shuffle(pool.map((_, i) => i));
+        return pool[bag.pop()];
+      }
+      /* Wilson's math is random numbers: remember the last few problems so
+         the same sum never comes up twice in a row. */
+      const recentProblems = [];
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       function showScreen(id) {
@@ -560,24 +590,51 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       /* ================= Speech (TV reads stories/questions) ================= */
       let voicePrimed = false;
+      let voicesReady = false;
+      let spokeOnce = false;
+      let nospeakSent = false;
+      /* The phone reads the question out loud when the TV says it has no
+         voice of its own (some Fire TVs have no speech voices at all). */
+      let phoneReads = false;
       function primeVoice() {
-        if (voicePrimed || !("speechSynthesis" in window)) return;
+        if (!("speechSynthesis" in window)) { noteNoVoice(); return; }
         voicePrimed = true;
-        try { speechSynthesis.getVoices(); } catch (e) {}
+        try {
+          if (speechSynthesis.getVoices().length) voicesReady = true;
+          speechSynthesis.onvoiceschanged = () => { try { if (speechSynthesis.getVoices().length) voicesReady = true; } catch (e) {} };
+          speechSynthesis.getVoices();
+        } catch (e) {}
+      }
+      /* The TV has no usable voice: tell the phone (once) to read instead. */
+      function noteNoVoice() {
+        if (nospeakSent || role !== "tv") return;
+        nospeakSent = true;
+        try { sendToPad({ t: "nospeak" }); } catch (e) {}
       }
       function speak(text) {
-        if (!game.sound || !("speechSynthesis" in window) || !text) return;
+        if (!game.sound || !text) return;
+        if (!("speechSynthesis" in window)) { noteNoVoice(); return; }
         try {
-          speechSynthesis.cancel();
-          setTimeout(() => {
-            const u = new SpeechSynthesisUtterance(text);
-            const vs = speechSynthesis.getVoices();
-            const en = vs.find((v) => /^en[-_]/i.test(v.lang) && /female|zira|samantha|google us/i.test(v.name)) || vs.find((v) => /^en[-_]/i.test(v.lang));
-            if (en) u.voice = en;
-            u.rate = 0.95; u.pitch = 1.05;
-            speechSynthesis.resume();
-            speechSynthesis.speak(u);
-          }, 90);
+          if (speechSynthesis.speaking) speechSynthesis.cancel();
+          const say = () => {
+            try {
+              const u = new SpeechSynthesisUtterance(text);
+              const vs = speechSynthesis.getVoices();
+              if (vs.length) voicesReady = true;
+              const en = vs.find((v) => /^en[-_]/i.test(v.lang) && /female|zira|samantha|google us/i.test(v.name)) || vs.find((v) => /^en[-_]/i.test(v.lang));
+              if (en) u.voice = en;
+              u.rate = 0.95; u.pitch = 1.05;
+              u.onstart = () => { spokeOnce = true; document.body.classList.add("speaking"); };
+              u.onend = u.onerror = () => { document.body.classList.remove("speaking"); };
+              speechSynthesis.resume();
+              speechSynthesis.speak(u);
+              /* No voice on this device at all: after a short wait, hand the
+                 reading to the phone so the kid still hears the question. */
+              setTimeout(() => { if (!voicesReady && !spokeOnce) noteNoVoice(); }, 1500);
+            } catch (e) {}
+          };
+          if (!voicesReady && !voicePrimed) { primeVoice(); setTimeout(say, 400); }
+          else setTimeout(say, 90);
         } catch (e) {}
       }
 
@@ -627,6 +684,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             { q: "Where did Tilly go?", choices: ["To the pond", "To school", "To the store"], a: "To the pond" },
             { q: "What is Tilly the fastest at?", choices: ["Running", "Swimming", "Jumping"], a: "Swimming" }
           ]
+        },
+        {
+          title: "Ben's Red Bike",
+          text: "Ben got a shiny red bike for his birthday. He put on his helmet and rode down the street. Ring ring! He rang the bell at the ducks. Ben rode all the way to the park and back.",
+          qs: [
+            { q: "What color is Ben's bike?", choices: ["Red", "Blue", "Green"], a: "Red" },
+            { q: "What did Ben ring?", choices: ["The bell", "The phone", "The drum"], a: "The bell" },
+            { q: "Where did Ben ride to?", choices: ["The park", "The school", "The store"], a: "The park" }
+          ]
+        },
+        {
+          title: "The Little Duck",
+          text: "A little yellow duck lived by the pond. Every morning she quacked, Quack quack! and jumped in the water. One day she found a tiny blue boat. She pushed it all around the pond with her beak.",
+          qs: [
+            { q: "What color is the duck?", choices: ["Yellow", "White", "Brown"], a: "Yellow" },
+            { q: "What did the duck find?", choices: ["A tiny blue boat", "A red ball", "A big fish"], a: "A tiny blue boat" },
+            { q: "Where does the duck live?", choices: ["By the pond", "In a tree", "On a farm"], a: "By the pond" }
+          ]
         }
       ];
       STORIES[1].text = STORIES[1].text.trim();
@@ -642,12 +717,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "🌳", word: "Tree", others: ["Flower", "Rock"] },
         { pic: "⭐", word: "Star", others: ["Moon", "Sun"] },
         { pic: "🎈", word: "Balloon", others: ["Ball", "Kite"] },
-        { pic: "🦁", word: "Lion", others: ["Tiger", "Bear"] }
+        { pic: "🦁", word: "Lion", others: ["Tiger", "Bear"] },
+        { pic: "☀️", word: "Sun", others: ["Moon", "Star"] },
+        { pic: "🌙", word: "Moon", others: ["Sun", "Cloud"] },
+        { pic: "🐦", word: "Bird", others: ["Fish", "Frog"] },
+        { pic: "🐸", word: "Frog", others: ["Bird", "Snake"] },
+        { pic: "🌸", word: "Flower", others: ["Tree", "Rock"] },
+        { pic: "🚌", word: "Bus", others: ["Car", "Train"] },
+        { pic: "⛵", word: "Boat", others: ["Car", "Plane"] },
+        { pic: "🥚", word: "Egg", others: ["Apple", "Banana"] },
+        { pic: "🪁", word: "Kite", others: ["Balloon", "Ball"] },
+        { pic: "⚽", word: "Ball", others: ["Kite", "Balloon"] }
       ];
       const RYAN_COUNT = [
         { pic: "🍎", name: "apples" }, { pic: "⭐", name: "stars" },
         { pic: "🐶", name: "dogs" }, { pic: "🎈", name: "balloons" },
-        { pic: "🍌", name: "bananas" }, { pic: "🐠", name: "fish" }
+        { pic: "🍌", name: "bananas" }, { pic: "🐠", name: "fish" },
+        { pic: "🐱", name: "cats" }, { pic: "🚗", name: "cars" },
+        { pic: "🌸", name: "flowers" }, { pic: "🐦", name: "birds" },
+        { pic: "🐸", name: "frogs" }, { pic: "☀️", name: "suns" }
       ];
       const RYAN_FEELINGS = [
         { pic: "😀", scene: "Sam got a new toy car.", q: "How does Sam feel?", choices: ["Happy", "Sad", "Sleepy"], a: "Happy" },
@@ -655,7 +743,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "👋", scene: "The boy is waving at you.", q: "What do we say?", choices: ["Hello!", "Goodbye!", "Thank you!"], a: "Hello!" },
         { pic: "🎁", scene: "Grandma gives you a present.", q: "What do we say?", choices: ["Thank you!", "Hello!", "Sorry!"], a: "Thank you!" },
         { pic: "😴", scene: "It is night. Ben is yawning.", q: "How does Ben feel?", choices: ["Sleepy", "Happy", "Sad"], a: "Sleepy" },
-        { pic: "🤗", scene: "Your friend looks sad.", q: "What can you do?", choices: ["Give a hug", "Run away", "Yell"], a: "Give a hug" }
+        { pic: "🤗", scene: "Your friend looks sad.", q: "What can you do?", choices: ["Give a hug", "Run away", "Yell"], a: "Give a hug" },
+        { pic: "😨", scene: "Thunder is very loud.", q: "How does Ben feel?", choices: ["Scared", "Happy", "Sleepy"], a: "Scared" },
+        { pic: "😠", scene: "Tom's tower fell down.", q: "How does Tom feel?", choices: ["Angry", "Happy", "Sleepy"], a: "Angry" },
+        { pic: "😋", scene: "It is lunch time. Sara's tummy rumbles.", q: "How does Sara feel?", choices: ["Hungry", "Sleepy", "Sad"], a: "Hungry" },
+        { pic: "🤝", scene: "Sara shares her crayons with you.", q: "What is Sara doing?", choices: ["Sharing", "Hiding", "Running"], a: "Sharing" },
+        { pic: "🙏", scene: "Tom broke the cup.", q: "What do we say?", choices: ["Sorry!", "Hello!", "Thank you!"], a: "Sorry!" },
+        { pic: "🥵", scene: "The sun is very hot today.", q: "How does Mia feel?", choices: ["Hot", "Cold", "Sleepy"], a: "Hot" }
       ];
       const SHAPES = [
         { name: "circle", color: "red", hex: "#e23b3b" },
@@ -663,7 +757,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { name: "triangle", color: "green", hex: "#2fae5f" },
         { name: "star", color: "yellow", hex: "#f2b01e" },
         { name: "circle", color: "blue", hex: "#2b6fe2" },
-        { name: "square", color: "red", hex: "#e23b3b" }
+        { name: "square", color: "red", hex: "#e23b3b" },
+        { name: "square", color: "green", hex: "#2fae5f" },
+        { name: "circle", color: "yellow", hex: "#f2b01e" },
+        { name: "triangle", color: "red", hex: "#e23b3b" },
+        { name: "star", color: "blue", hex: "#2b6fe2" },
+        { name: "star", color: "green", hex: "#2fae5f" },
+        { name: "square", color: "yellow", hex: "#f2b01e" }
+      ];
+      /* Ryan: complete the sentence — the TV shows the sentence with a
+         blank, the phone shows the missing words. The TV reads the whole
+         sentence out loud when it is complete. */
+      const RYAN_SENTENCES = [
+        { pic: "🐱", sentence: "The cat is ___.", answer: "sleeping", others: ["flying", "swimming"] },
+        { pic: "🍎", sentence: "I like to eat ___.", answer: "apples", others: ["rocks", "shoes"] },
+        { pic: "☀️", sentence: "The sun is ___.", answer: "hot", others: ["cold", "wet"] },
+        { pic: "🐦", sentence: "A bird can ___.", answer: "fly", others: ["swim", "drive"] },
+        { pic: "🐶", sentence: "The dog says ___.", answer: "woof", others: ["meow", "moo"] },
+        { pic: "🛏️", sentence: "We sleep in a ___.", answer: "bed", others: ["car", "bathtub"] },
+        { pic: "🥛", sentence: "I drink ___.", answer: "milk", others: ["sand", "soap"] },
+        { pic: "🐟", sentence: "The fish swims in the ___.", answer: "water", others: ["sky", "sand"] },
+        { pic: "📖", sentence: "Mom reads me a ___.", answer: "book", others: ["ball", "shoe"] },
+        { pic: "☂️", sentence: "I open my ___ when it rains.", answer: "umbrella", others: ["book", "shoe"] },
+        { pic: "🎵", sentence: "I like to sing a ___.", answer: "song", others: ["sandwich", "shoe"] },
+        { pic: "🐵", sentence: "The monkey eats a ___.", answer: "banana", others: ["rock", "car"] },
+        { pic: "🚗", sentence: "Dad drives a ___.", answer: "car", others: ["kite", "boat"] },
+        { pic: "🐸", sentence: "The frog can ___.", answer: "jump", others: ["fly", "drive"] }
       ];
       function shapeSVG(s, size) {
         const n = size || 74;
@@ -675,7 +794,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       /* ================= Question generators =================
          A question: { prompt, pic (emoji text or ''), picHTML, story, choices[], answer, type:'choice'|'number', speak } */
-      function wilsonQuestion(cat) {
+      function wilsonQuestionOnce(cat) {
         if (cat === "add") {
           if (Math.random() < 0.35) {
             let a = 2 + rand(6), b = 2 + rand(6), c = 1 + rand(Math.max(1, 20 - a - b));
@@ -695,22 +814,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (form === 2) { const a = 11 + rand(10), b = 3 + rand(9); return { prompt: `${a} − ___ = ${a - b}`, answer: String(b), type: "number", pic: "" }; }
         const b = 2 + rand(9), a = b + 3 + rand(9); return { prompt: `___ − ${b} = ${a - b}`, answer: String(a), type: "number", pic: "" };
       }
+      /* Wilson's math is random numbers: never deal the same problem twice
+         in a row — try a fresh one if it came up recently. */
+      function wilsonQuestion(cat) {
+        for (let t = 0; t < 8; t++) {
+          const q = wilsonQuestionOnce(cat);
+          if (!recentProblems.includes(q.prompt)) {
+            recentProblems.push(q.prompt);
+            if (recentProblems.length > 12) recentProblems.shift();
+            return q;
+          }
+        }
+        return wilsonQuestionOnce(cat);
+      }
       function ryanQuestion(cat) {
         if (cat === "count") {
-          const set = pick(RYAN_COUNT), n = 2 + rand(7);
+          const set = deal(RYAN_COUNT, "count"), n = 2 + rand(7);
           const opts = shuffle([n, n + 1, Math.max(1, n - 1)]).map(String);
           return { prompt: `How many ${set.name}?`, pic: set.pic.repeat(n), choices: opts, answer: String(n), type: "choice" };
         }
         if (cat === "words") {
-          const w = pick(RYAN_WORDS);
+          const w = deal(RYAN_WORDS, "words");
           return { prompt: "What is this?", pic: w.pic, choices: shuffle([w.word].concat(w.others)), answer: w.word, type: "choice", speak: "What is this?" };
         }
         if (cat === "feelings") {
-          const f = pick(RYAN_FEELINGS);
+          const f = deal(RYAN_FEELINGS, "feelings");
           return { prompt: f.q, pic: f.pic, story: f.scene, choices: shuffle(f.choices.slice()), answer: f.a, type: "choice", speak: f.scene + " " + f.q };
         }
+        if (cat === "sentence") {
+          const s = deal(RYAN_SENTENCES, "sentence");
+          return { prompt: s.sentence, pic: s.pic, choices: shuffle([s.answer].concat(s.others)), answer: s.answer, type: "choice", speak: s.sentence.replace("___", s.answer) };
+        }
         // shapes & colors: choices are shape buttons
-        const target = pick(SHAPES);
+        const target = deal(SHAPES, "shapes");
         const pool = shuffle(SHAPES.filter((s) => !(s.name === target.name && s.color === target.color))).slice(0, 2);
         const opts = shuffle([target].concat(pool));
         return {
@@ -733,7 +869,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
           { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
-          { id: "shapes", ico: "🔷", name: "Colors & Shapes", desc: "Tap the color and shape" }
+          { id: "shapes", ico: "🔷", name: "Colors & Shapes", desc: "Tap the color and shape" },
+          { id: "sentence", ico: "✏️", name: "Complete the Sentence", desc: "Finish the sentence — tap the missing word" }
         ]
       };
       const ROUND_LEN = 8;
@@ -789,7 +926,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function startGame(profile, category) {
         game.profile = profile; game.category = category;
         game.idx = 0; game.stars = 0; game.over = false;
-        game.story = category === "story" ? pick(STORIES) : null;
+        game.story = category === "story" ? deal(STORIES, "story") : null;
         game.storyQ = 0;
         game.total = category === "story" ? 3 : ROUND_LEN;
         $("#stageMain").classList.remove("hidden");
@@ -831,7 +968,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         else if (game.profile === "wilson" && game.q.type === "number") speak(game.q.prompt.replace("___", "what number"));
       }
       function publicQ(q) {
-        return { prompt: q.prompt, pic: q.pic || "", story: q.story || "", choices: q.choices || null, choiceHTML: q.choiceHTML || null, type: q.type, read: !!q.speak };
+        return { prompt: q.prompt, pic: q.pic || "", story: q.story || "", choices: q.choices || null, choiceHTML: q.choiceHTML || null, type: q.type, read: !!q.speak, speak: q.speak || "" };
       }
       function renderStageQuestion() {
         const q = game.q;
@@ -962,7 +1099,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       let padQ = null, entry = "";
       function padReceive(msg) {
         if (!msg || !msg.t) return;
-        if (msg.t === "question") { renderPadQuestion(msg.q); }
+        if (msg.t === "question") { renderPadQuestion(msg.q); if (phoneReads && msg.q) speak(msg.q.speak || (msg.q.story ? msg.q.story + " " : "") + msg.q.prompt); }
+        else if (msg.t === "nospeak") { phoneReads = true; if (padQ) speak(padQ.speak || (padQ.story ? padQ.story + " " : "") + padQ.prompt); }
         else if (msg.t === "feedback") {
           const fb = $("#padFeedback");
           if (msg.ok) { fb.textContent = msg.drawing ? "⭐ On the TV! Great writing!" : "⭐ That's right!"; fb.className = "pad-feedback good"; }
@@ -1050,6 +1188,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
       $("#btnReadMe").addEventListener("click", () => {
         if (role === "solo") { if (game.q) speak(game.q.speak || game.q.prompt); }
+        else if (phoneReads && padQ) { speak(padQ.speak || (padQ.story ? padQ.story + " " : "") + padQ.prompt); }
         else sendToTv({ t: "read" });
       });
       $("#btnPadQuit").addEventListener("click", () => {
@@ -1144,6 +1283,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             setTimeout(() => showStage(), 900);
             $("#stageQ").textContent = "Pick Ryan or Wilson on the phone!";
             $("#stagePicture").textContent = "👋";
+            $("#qCount").textContent = "";
+            $("#starsBar").innerHTML = "";
+            $("#stageStory").classList.add("hidden");
+            $("#stageTyping").textContent = "";
+            setStageFeedback("");
             $("#tvDisconnect").classList.remove("show");
           });
           c.on("data", (d) => tvReceive(d));
