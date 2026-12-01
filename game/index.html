@@ -10,7 +10,7 @@
       (() => {
         const params = new URLSearchParams(location.hash.slice(1));
         const root = document.documentElement;
-        if (params.get("hatch_target") === "tv" || /AFT/.test(navigator.userAgent)) root.dataset.hatchTarget = "tv";
+        if (params.get("hatch_target") === "tv" || /AFT|Tizen|Web0S|NetCast|SmartTV|Android TV|Roku|SmartCast|BRAVIA|GoogleTV|HbbTV|Vizio/i.test(navigator.userAgent)) root.dataset.hatchTarget = "tv";
         const widget = params.get("hatch_view") === "widget";
         root.dataset.hatchView = widget ? "widget" : "app";
         if (widget) {
@@ -346,8 +346,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       /* Pair screen on a TV: shrink the code + QR so the whole screen fits, even on a short (720p) TV. */
       html[data-hatch-target="tv"] .pair-wrap { padding-top: 0; }
       html[data-hatch-target="tv"] .code-boxes { margin: 12px 0 6px; }
-      html[data-hatch-target="tv"] .code-digit { width: clamp(52px, 9vh, 84px); height: clamp(64px, 11vh, 104px); font-size: clamp(2rem, 6vh, 3.4rem); }
-      html[data-hatch-target="tv"] .qr-box img { max-width: min(46vh, 320px); height: auto; }
+      html[data-hatch-target="tv"] .pair-wrap h2 { font-size: clamp(1.7rem, 5vh, 3.2rem); }
+      html[data-hatch-target="tv"] .pair-wrap .sub { font-size: clamp(1rem, 2.6vh, 1.5rem); }
+      html[data-hatch-target="tv"] .pair-status { font-size: clamp(1.15rem, 2.6vh, 1.5rem); }
+      html[data-hatch-target="tv"] .code-digit { width: clamp(52px, 9vh, 110px); height: clamp(64px, 11vh, 132px); font-size: clamp(2rem, 6vh, 4rem); }
+      html[data-hatch-target="tv"] .qr-box img { max-width: min(46vh, 38vw, 480px); height: auto; }
       /* Any short screen (small TV or short window): tighten the pair screen so nothing scrolls off. */
       @media (max-height: 800px) {
         .pair-wrap { padding-top: 1vh; }
@@ -1311,6 +1314,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       /* ================= Home / role wiring ================= */
       $("#btnRoleTv").addEventListener("click", () => {
+        document.documentElement.dataset.hatchTarget = "tv";
         role = "tv"; primeVoice();
         showScreen("screen-tv-pair");
         const code = makeCode();
@@ -1321,6 +1325,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       $("#btnNewCode").addEventListener("click", () => { const code = makeCode(); tvShowPairing(code); startTvHost(code); });
       $("#btnTvBack").addEventListener("click", () => { destroyPeer(); role = null; showScreen("screen-home"); });
       $("#btnRolePhone").addEventListener("click", () => {
+        delete document.documentElement.dataset.hatchTarget;
         role = "phone";
         showScreen("screen-phone-pair");
         setTimeout(() => $("#codeInput").focus(), 60);
