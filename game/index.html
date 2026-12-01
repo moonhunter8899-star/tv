@@ -356,9 +356,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         .pair-wrap { padding-top: 1vh; }
         .code-boxes { margin: 12px 0 6px; }
         .qr-box { padding: 10px 12px 6px; margin: 8px auto 2px; }
+        /* On a TV, the TV-fit sizes above beat these plain rules, so repeat them scoped to the TV. */
+        html[data-hatch-target="tv"] .qr-box img { max-width: min(38vh, 280px); }
+        html[data-hatch-target="tv"] .code-digit { width: clamp(48px, 8vh, 72px); height: clamp(56px, 10vh, 88px); font-size: clamp(1.8rem, 5vh, 2.8rem); }
+        html[data-hatch-target="tv"] .pair-wrap h2 { font-size: clamp(1.5rem, 4vh, 2.4rem); }
+        html[data-hatch-target="tv"] .pair-wrap .sub { font-size: clamp(0.95rem, 2.2vh, 1.3rem); }
       }
       @media (max-height: 620px) {
         .qr-box img { max-width: 200px; height: auto; }
+        html[data-hatch-target="tv"] .qr-box img { max-width: min(34vh, 200px); }
+        html[data-hatch-target="tv"] .code-digit { width: clamp(44px, 7vh, 60px); height: clamp(52px, 9vh, 72px); font-size: clamp(1.6rem, 4.5vh, 2.4rem); }
+        html[data-hatch-target="tv"] .pair-wrap h2 { font-size: clamp(1.35rem, 3.6vh, 2rem); }
       }
       /* While the TV is reading out loud, the speaker button pulses so you can see it talking. */
       body.speaking #btnSound { animation: speakPulse 1s ease-in-out infinite; }
