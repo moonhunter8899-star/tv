@@ -338,9 +338,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       /* ---------- TV target: fit any TV size, no scroll ---------- */
       html[data-hatch-target="tv"] body { overflow: hidden; height: 100vh; }
       html[data-hatch-target="tv"] .wrap { max-width: none; padding: 14px 48px; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
-      html[data-hatch-target="tv"] .stage-q { font-size: clamp(1.7rem, 6vh, 3.2rem); }
-      html[data-hatch-target="tv"] .stage-picture { font-size: clamp(3rem, 13vh, 6.5rem); }
-      html[data-hatch-target="tv"] .stage-story { font-size: clamp(1rem, 2.6vh, 1.4rem); }
+      html[data-hatch-target="tv"] .stage-q { font-size: clamp(2.4rem, 10vh, 5.5rem); }
+      html[data-hatch-target="tv"] .stage-picture { font-size: clamp(4rem, 16vh, 8rem); }
+      html[data-hatch-target="tv"] .stage-story { font-size: clamp(1.3rem, 3.2vh, 1.9rem); }
+      html[data-hatch-target="tv"] .choice-btn { font-size: clamp(2.2rem, 6vh, 3.2rem); min-height: clamp(90px, 14vh, 140px); padding: 20px 14px; }
+      html[data-hatch-target="tv"] .stage-typing { font-size: clamp(2.6rem, 8vh, 4.5rem); }
+      html[data-hatch-target="tv"] .stage-feedback { font-size: clamp(1.8rem, 4.5vh, 2.8rem); }
       html[data-hatch-target="tv"] .home-hero h1 { font-size: 3rem; }
       html[data-hatch-target="tv"] button:focus-visible { outline-width: 6px; }
       /* Pair screen on a TV: shrink the code + QR so the whole screen fits, even on a short (720p) TV. */
