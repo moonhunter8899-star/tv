@@ -751,19 +751,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "🙏", scene: "Tom broke the cup.", q: "What do we say?", choices: ["Sorry!", "Hello!", "Thank you!"], a: "Sorry!" },
         { pic: "🥵", scene: "The sun is very hot today.", q: "How does Mia feel?", choices: ["Hot", "Cold", "Sleepy"], a: "Hot" }
       ];
-      const SHAPES = [
-        { name: "circle", color: "red", hex: "#e23b3b" },
-        { name: "square", color: "blue", hex: "#2b6fe2" },
-        { name: "triangle", color: "green", hex: "#2fae5f" },
-        { name: "star", color: "yellow", hex: "#f2b01e" },
-        { name: "circle", color: "blue", hex: "#2b6fe2" },
-        { name: "square", color: "red", hex: "#e23b3b" },
-        { name: "square", color: "green", hex: "#2fae5f" },
-        { name: "circle", color: "yellow", hex: "#f2b01e" },
-        { name: "triangle", color: "red", hex: "#e23b3b" },
-        { name: "star", color: "blue", hex: "#2b6fe2" },
-        { name: "star", color: "green", hex: "#2fae5f" },
-        { name: "square", color: "yellow", hex: "#f2b01e" }
+      /* Ryan: planets — simple space questions. The TV asks, the phone
+         shows the answers to pick (Dad can pick for him). */
+      const RYAN_PLANETS = [
+        { pic: "🌍", q: "Which planet do we live on?", choices: ["Earth", "Mars", "Venus"], a: "Earth" },
+        { pic: "🔴", q: "Which planet is red?", choices: ["Mars", "Jupiter", "Saturn"], a: "Mars" },
+        { pic: "🪐", q: "Which planet has big rings?", choices: ["Saturn", "Mars", "Earth"], a: "Saturn" },
+        { pic: "☀️", q: "Which one is a star?", choices: ["The Sun", "The Moon", "Earth"], a: "The Sun" },
+        { pic: "🌙", q: "What goes around the Earth at night?", choices: ["The Moon", "The Sun", "Mars"], a: "The Moon" },
+        { pic: "🟠", q: "Which planet is the biggest?", choices: ["Jupiter", "Earth", "Mars"], a: "Jupiter" },
+        { pic: "🟤", q: "Which planet is closest to the Sun?", choices: ["Mercury", "Venus", "Earth"], a: "Mercury" },
+        { pic: "🌕", q: "Which planet is the hottest?", choices: ["Venus", "Mars", "Mercury"], a: "Venus" },
+        { pic: "🔵", q: "Which planet is farthest from the Sun?", choices: ["Neptune", "Saturn", "Mars"], a: "Neptune" },
+        { pic: "🌌", q: "What do we call the Sun and all the planets?", choices: ["The Solar System", "The Moon", "The Galaxy"], a: "The Solar System" },
+        { pic: "🟡", q: "Which planet has a big red spot?", choices: ["Jupiter", "Saturn", "Mars"], a: "Jupiter" },
+        { pic: "🔢", q: "How many planets are in our solar system?", choices: ["8", "5", "10"], a: "8" }
       ];
       /* Ryan: complete the sentence — the TV shows the sentence with a
          blank, the phone shows the missing words. The TV reads the whole
@@ -784,13 +786,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "🚗", sentence: "Dad drives a ___.", answer: "car", others: ["kite", "boat"] },
         { pic: "🐸", sentence: "The frog can ___.", answer: "jump", others: ["fly", "drive"] }
       ];
-      function shapeSVG(s, size) {
-        const n = size || 74;
-        if (s.name === "circle") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="${s.hex}"/></svg>`;
-        if (s.name === "square") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="10" fill="${s.hex}"/></svg>`;
-        if (s.name === "triangle") return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><polygon points="50,10 92,88 8,88" fill="${s.hex}"/></svg>`;
-        return `<svg width="${n}" height="${n}" viewBox="0 0 100 100"><polygon points="50,5 62,38 97,38 68,58 79,92 50,71 21,92 32,58 3,38 38,38" fill="${s.hex}"/></svg>`;
-      }
 
       /* ================= Question generators =================
          A question: { prompt, pic (emoji text or ''), picHTML, story, choices[], answer, type:'choice'|'number', speak } */
@@ -845,17 +840,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const s = deal(RYAN_SENTENCES, "sentence");
           return { prompt: s.sentence, pic: s.pic, choices: shuffle([s.answer].concat(s.others)), answer: s.answer, type: "choice", speak: s.sentence.replace("___", s.answer) };
         }
-        // shapes & colors: choices are shape buttons
-        const target = deal(SHAPES, "shapes");
-        const pool = shuffle(SHAPES.filter((s) => !(s.name === target.name && s.color === target.color))).slice(0, 2);
-        const opts = shuffle([target].concat(pool));
-        return {
-          prompt: `Tap the ${target.color} ${target.name}`,
-          choices: opts.map((s) => `${s.color} ${s.name}`),
-          choiceHTML: opts.map((s) => shapeSVG(s)),
-          answer: `${target.color} ${target.name}`, type: "choice",
-          speak: `Tap the ${target.color} ${target.name}`
-        };
+        // planets: a space question, the phone shows the answers to pick
+        const p = deal(RYAN_PLANETS, "planets");
+        return { prompt: p.q, pic: p.pic, choices: shuffle(p.choices.slice()), answer: p.a, type: "choice", speak: p.q };
       }
 
       const CATEGORIES = {
@@ -869,7 +856,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
           { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
-          { id: "shapes", ico: "🔷", name: "Colors & Shapes", desc: "Tap the color and shape" },
+          { id: "planets", ico: "🪐", name: "Planets", desc: "Space questions — pick the answer" },
           { id: "sentence", ico: "✏️", name: "Complete the Sentence", desc: "Finish the sentence — tap the missing word" }
         ]
       };
