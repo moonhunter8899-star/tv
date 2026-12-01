@@ -1113,6 +1113,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       $("#btnStageAgain").addEventListener("click", () => { sendToPad({ t: "idle" }); if (role === "solo") showPickScreen(); });
 
       /* ================= Pairing with PeerJS ================= */
+      /* TURN relay so the phone and TV can connect even when a direct
+         connection is blocked (home router / strict NAT). Without a relay,
+         PeerJS only tries a direct connection and the phone just says
+         "Still looking for the TV". Same free public relay the KitchenEye
+         app already uses. */
+      const ICE_SERVERS = [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turns:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
+      ];
+
       const PEER_PREFIX = "rw-tv-game-";
       let myPeer = null;
       function makeCode() { return String(100000 + rand(900000)); }
@@ -1122,7 +1134,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         destroyPeer();
         tvSetStatus("Getting your code…", false);
         if (typeof Peer === "undefined") { tvSetStatus("No internet for pairing — try “Play on this screen only.”", false); return; }
-        myPeer = new Peer(PEER_PREFIX + code);
+        myPeer = new Peer(PEER_PREFIX + code, { config: { iceServers: ICE_SERVERS } });
         myPeer.on("open", () => { tvShowPairing(code); tvSetStatus("Waiting for the phone…", false); });
         myPeer.on("connection", (c) => {
           conn = c;
@@ -1147,7 +1159,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const st = $("#phoneConnStatus");
         st.textContent = "Connecting…"; st.className = "conn-status";
         if (typeof Peer === "undefined") { st.textContent = "No internet for pairing right now."; st.className = "conn-status err"; return; }
-        myPeer = new Peer();
+        myPeer = new Peer({ config: { iceServers: ICE_SERVERS } });
         myPeer.on("open", () => {
           conn = myPeer.connect(PEER_PREFIX + code, { reliable: true });
           let settled = false;
