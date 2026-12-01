@@ -27,7 +27,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script>/* qrcode-generator 1.4.4 (MIT) — inlined so the TV QR works even if a CDN hiccups */
 /**
  * Minified by jsDelivr using Terser v5.37.0.
@@ -887,7 +886,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       /* ================= Transport =================
          role: 'tv' | 'phone' | 'solo'. In solo mode the two sides call each other directly. */
       let role = null;
-      let conn = null;          // PeerJS connection (either side)
+      let conn = null;          // relay link (either side)
       function sendToPad(msg) {
         if (role === "solo") { padReceive(msg); }
         else if (conn && conn.open) { conn.send(msg); }
@@ -1252,20 +1251,55 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
       $("#btnStageAgain").addEventListener("click", () => { sendToPad({ t: "idle" }); if (role === "solo") showPickScreen(); });
 
-      /* ================= Pairing with PeerJS ================= */
-      /* TURN relay so the phone and TV can connect even when a direct
-         connection is blocked (home router / strict NAT). Without a relay,
-         PeerJS only tries a direct connection and the phone just says
-         "Still looking for the TV". Same free public relay the KitchenEye
-         app already uses. */
-      const ICE_SERVERS = [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turns:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
-      ];
+      /* ================= Pairing through the cloud relay =================
+         The TV and the phone both open a WebSocket to a Cloudflare Worker
+         + Durable Object room (one room per 6-digit code). The relay
+         forwards JSON messages between them — no WebRTC at all, so it
+         works on any TV browser that can load a web page. (The old PeerJS
+         transport could not open a data channel on some smart TVs: the TV
+         showed a code and said "Waiting for the phone…" but no phone
+         could ever connect.)
+         Set RELAY_URL to the deployed worker URL (see game-relay/README.md).
+         Until it is set, pairing shows “isn’t set up yet” and solo mode
+         still works with no network at all. */
+      const RELAY_URL = "wss://game-relay.moonhunter8899.workers.dev/room/";
+      const RELAY_CONFIGURED = RELAY_URL.indexOf("REPLACE-ME") === -1;
 
-      const PEER_PREFIX = "rw-tv-game-";
+      /* One side of a relay room. Mirrors the bit of the PeerJS connection
+         interface the game uses: .open, .send(obj),
+         .on("open"|"data"|"peer"|"peer-left"|"close"|"error"), .close().
+         Relay system messages (peer joined/left, room taken, no TV) arrive
+         as "peer" / "peer-left" / "error" events — never as "data", so game
+         messages keep the exact shapes they always had. */
+      function RelayLink(code, role) {
+        const self = this;
+        this.open = false;
+        this.peer = false;
+        this._h = {};
+        this._ws = null;
+        this.on = function (ev, fn) { (self._h[ev] = self._h[ev] || []).push(fn); return self; };
+        this._emit = function (ev, arg) { (self._h[ev] || []).slice().forEach((fn) => { try { fn(arg); } catch (e) {} }); };
+        this.send = function (obj) { try { if (self._ws && self._ws.readyState === 1) self._ws.send(JSON.stringify(obj)); } catch (e) {} };
+        this.close = function () { try { if (self._ws) self._ws.close(); } catch (e) {} };
+        this.destroy = this.close;
+        const ws = new WebSocket(RELAY_URL + code + "?role=" + role);
+        this._ws = ws;
+        ws.addEventListener("open", () => { self.open = true; self._emit("open"); });
+        ws.addEventListener("message", (e) => {
+          let d;
+          try { d = JSON.parse(e.data); } catch (err) { return; }
+          if (!d || typeof d !== "object") return;
+          if (d.sys === "joined") { self.peer = !!d.peer; self._emit("joined", d); if (d.peer) self._emit("peer", d); return; }
+          if (d.sys === "peer-joined") { self.peer = true; self._emit("peer", d); return; }
+          if (d.sys === "peer-left") { self.peer = false; self._emit("peer-left", d); return; }
+          if (d.sys === "taken" || d.sys === "full" || d.sys === "no-tv") { self._emit("error", { type: d.sys }); return; }
+          if (d.sys) return; // unknown system message — ignore it
+          self._emit("data", d);
+        });
+        ws.addEventListener("close", () => { self.open = false; self.peer = false; self._emit("close"); });
+        ws.addEventListener("error", () => { self._emit("error", { type: "network" }); });
+      }
+
       let myPeer = null;
       function makeCode() { return String(100000 + rand(900000)); }
       function destroyPeer() { try { if (myPeer) myPeer.destroy(); } catch (e) {} myPeer = null; conn = null; }
@@ -1273,29 +1307,30 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function startTvHost(code) {
         destroyPeer();
         tvSetStatus("Getting your code…", false);
-        if (typeof Peer === "undefined") { tvSetStatus("No internet for pairing — try “Play on this screen only.”", false); return; }
-        myPeer = new Peer(PEER_PREFIX + code, { config: { iceServers: ICE_SERVERS } });
-        myPeer.on("open", () => { tvShowPairing(code); tvSetStatus("Waiting for the phone…", false); });
-        myPeer.on("connection", (c) => {
-          conn = c;
-          c.on("open", () => {
-            tvSetStatus("Phone connected! Pick Ryan or Wilson on the phone.", true);
-            setTimeout(() => { if (!game.profile) { /* stay until a game starts */ } }, 10);
-            setTimeout(() => showStage(), 900);
-            $("#stageQ").textContent = "Pick Ryan or Wilson on the phone!";
-            $("#stagePicture").textContent = "👋";
-            $("#qCount").textContent = "";
-            $("#starsBar").innerHTML = "";
-            $("#stageStory").classList.add("hidden");
-            $("#stageTyping").textContent = "";
-            setStageFeedback("");
-            $("#tvDisconnect").classList.remove("show");
-          });
-          c.on("data", (d) => tvReceive(d));
-          c.on("close", () => { $("#tvDisconnect").classList.add("show"); });
+        if (!RELAY_CONFIGURED) { tvSetStatus("Pairing isn’t set up yet — try “Play on this screen only.”", false); return; }
+        if (typeof WebSocket === "undefined") { tvSetStatus("No internet for pairing — try “Play on this screen only.”", false); return; }
+        const link = new RelayLink(code, "tv");
+        myPeer = link;
+        link.on("open", () => { tvShowPairing(code); tvSetStatus("Waiting for the phone…", false); });
+        link.on("peer", () => {
+          conn = link;
+          tvSetStatus("Phone connected! Pick Ryan or Wilson on the phone.", true);
+          setTimeout(() => { if (!game.profile) { /* stay until a game starts */ } }, 10);
+          setTimeout(() => showStage(), 900);
+          $("#stageQ").textContent = "Pick Ryan or Wilson on the phone!";
+          $("#stagePicture").textContent = "👋";
+          $("#qCount").textContent = "";
+          $("#starsBar").innerHTML = "";
+          $("#stageStory").classList.add("hidden");
+          $("#stageTyping").textContent = "";
+          setStageFeedback("");
+          $("#tvDisconnect").classList.remove("show");
         });
-        myPeer.on("error", (err) => {
-          if (err.type === "unavailable-id") { const c2 = makeCode(); tvShowPairing(c2); startTvHost(c2); }
+        link.on("data", (d) => tvReceive(d));
+        link.on("peer-left", () => { $("#tvDisconnect").classList.add("show"); });
+        link.on("close", () => { if (myPeer === link && !conn) tvSetStatus("Pairing hiccup — tap “New code” to try again.", false); });
+        link.on("error", (err) => {
+          if (err && err.type === "taken") { const c2 = makeCode(); tvShowPairing(c2); startTvHost(c2); }
           else tvSetStatus("Pairing hiccup — tap “New code” to try again.", false);
         });
       }
@@ -1303,24 +1338,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         destroyPeer();
         const st = $("#phoneConnStatus");
         st.textContent = "Connecting…"; st.className = "conn-status";
-        if (typeof Peer === "undefined") { st.textContent = "No internet for pairing right now."; st.className = "conn-status err"; return; }
-        myPeer = new Peer({ config: { iceServers: ICE_SERVERS } });
-        myPeer.on("open", () => {
-          conn = myPeer.connect(PEER_PREFIX + code, { reliable: true });
-          let settled = false;
-          conn.on("open", () => {
-            settled = true;
-            st.textContent = "Connected to the TV!"; st.className = "conn-status ok";
-            conn.on("data", (d) => padReceive(d));
-            setTimeout(showPickScreen, 500);
-          });
-          conn.on("error", () => { if (!settled) { st.textContent = "Couldn't reach the TV. Check the code and try again."; st.className = "conn-status err"; } });
-          setTimeout(() => { if (!settled) { st.textContent = "Still looking for the TV… check the code is right and the TV page is open."; st.className = "conn-status err"; } }, 9000);
-        });
-        myPeer.on("error", (err) => {
-          if (err.type === "peer-unavailable") { st.textContent = "That code didn't find a TV. Check the 6 digits and try again."; st.className = "conn-status err"; }
+        if (!RELAY_CONFIGURED) { st.textContent = "Pairing isn’t set up yet."; st.className = "conn-status err"; return; }
+        if (typeof WebSocket === "undefined") { st.textContent = "No internet for pairing right now."; st.className = "conn-status err"; return; }
+        const link = new RelayLink(code, "phone");
+        myPeer = link;
+        let settled = false;
+        let failed = false; // a final error (wrong code / room full) — the 9s timer must not overwrite it
+        const settle = () => {
+          if (settled) return;
+          settled = true;
+          conn = link;
+          st.textContent = "Connected to the TV!"; st.className = "conn-status ok";
+          setTimeout(showPickScreen, 500);
+        };
+        link.on("peer", () => settle());
+        link.on("data", (d) => { settle(); padReceive(d); });
+        link.on("close", () => { if (!settled && !failed && myPeer === link) { st.textContent = "Connection hiccup — try again."; st.className = "conn-status err"; } });
+        link.on("error", (err) => {
+          if (settled) return;
+          if (err && err.type === "no-tv") { failed = true; st.textContent = "That code didn't find a TV. Check the 6 digits and try again."; st.className = "conn-status err"; }
+          else if (err && err.type === "full") { failed = true; st.textContent = "That TV is already busy — try a new code on the TV."; st.className = "conn-status err"; }
           else { st.textContent = "Connection hiccup — try again."; st.className = "conn-status err"; }
         });
+        setTimeout(() => { if (!settled && !failed) { st.textContent = "Still looking for the TV… check the code is right and the TV page is open."; st.className = "conn-status err"; } }, 9000);
       }
 
       /* ================= Home / role wiring ================= */
