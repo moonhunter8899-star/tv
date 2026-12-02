@@ -329,16 +329,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       .hidden { display: none !important; }
       .solo-stack { display: grid; gap: 18px; }
       .disconnect-bar {
-        display: none; text-align: center; font-weight: 900; color: var(--bad);
-        padding: 10px; font-size: 1.05rem;
+        display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        z-index: 30; text-align: center; font-weight: 900; color: var(--bad);
+        background: #fff; border: 5px solid var(--bad); border-radius: 26px;
+        padding: clamp(22px, 4vh, 42px) clamp(26px, 5vw, 64px);
+        font-size: clamp(1.7rem, 4.6vh, 2.7rem); line-height: 1.3;
+        max-width: min(92vw, 920px); box-shadow: 0 10px 44px rgba(0, 0, 0, .3);
       }
       .disconnect-bar.show { display: block; }
+      .disconnect-bar .dc-sub { display: block; font-size: clamp(1.2rem, 3.2vh, 1.8rem); color: var(--ink); font-weight: 700; margin-top: 8px; }
+      .disconnect-bar .dc-code { display: block; font-size: clamp(3rem, 11vh, 5.5rem); letter-spacing: .18em; color: var(--ink); margin-top: 6px; }
 
       /* ---------- TV target: fit any TV size, no scroll ---------- */
       html[data-hatch-target="tv"] body { overflow: hidden; height: 100vh; }
       html[data-hatch-target="tv"] .wrap { max-width: none; padding: 14px 48px; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
       html[data-hatch-target="tv"] .stage-q { font-size: clamp(2.4rem, 10vh, 5.5rem); }
-      html[data-hatch-target="tv"] .stage-picture { font-size: clamp(4rem, 16vh, 8rem); }
+      html[data-hatch-target="tv"] .stage-picture { font-size: clamp(5rem, 18vh, 9rem); }
       html[data-hatch-target="tv"] .stage-story { font-size: clamp(1.3rem, 3.2vh, 1.9rem); }
       html[data-hatch-target="tv"] .choice-btn { font-size: clamp(2.2rem, 6vh, 3.2rem); min-height: clamp(90px, 14vh, 140px); padding: 20px 14px; }
       html[data-hatch-target="tv"] .stage-typing { font-size: clamp(2.6rem, 8vh, 4.5rem); }
@@ -457,7 +463,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             <button class="btn btn-coral" id="btnStageAgain">Play again — pick on the phone</button>
           </div>
         </div>
-        <p class="disconnect-bar" id="tvDisconnect">Phone disconnected. The game is waiting — the phone can reconnect with a new code from the home screen.</p>
+        <p class="disconnect-bar" id="tvDisconnect">Phone disconnected.<span class="dc-sub">Another phone can take over with this code</span><span class="dc-code" id="tvDisconnectCode">------</span></p>
       </section>
 
       <!-- ============ PHONE: PAIR ============ -->
@@ -739,7 +745,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "🚌", word: "Bus", others: ["Car", "Train"] },
         { pic: "⛵", word: "Boat", others: ["Car", "Plane"] },
         { pic: "🥚", word: "Egg", others: ["Apple", "Banana"] },
-        { pic: "🪁", word: "Kite", others: ["Balloon", "Ball"] },
+        { pic: "🎈", word: "Balloon", others: ["Kite", "Ball"] },
         { pic: "⚽", word: "Ball", others: ["Kite", "Balloon"] }
       ];
       const RYAN_COUNT = [
@@ -762,22 +768,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "😋", scene: "It is lunch time. Sara's tummy rumbles.", q: "How does Sara feel?", choices: ["Hungry", "Sleepy", "Sad"], a: "Hungry" },
         { pic: "🤝", scene: "Sara shares her crayons with you.", q: "What is Sara doing?", choices: ["Sharing", "Hiding", "Running"], a: "Sharing" },
         { pic: "🙏", scene: "Tom broke the cup.", q: "What do we say?", choices: ["Sorry!", "Hello!", "Thank you!"], a: "Sorry!" },
-        { pic: "🥵", scene: "The sun is very hot today.", q: "How does Mia feel?", choices: ["Hot", "Cold", "Sleepy"], a: "Hot" }
+        { pic: "☀️", scene: "The sun is very hot today.", q: "How does Mia feel?", choices: ["Hot", "Cold", "Sleepy"], a: "Hot" }
       ];
       /* Ryan: planets — simple space questions. The TV asks, the phone
          shows the answers to pick (Dad can pick for him). */
       const RYAN_PLANETS = [
         { pic: "🌍", q: "Which planet do we live on?", choices: ["Earth", "Mars", "Venus"], a: "Earth" },
         { pic: "🔴", q: "Which planet is red?", choices: ["Mars", "Jupiter", "Saturn"], a: "Mars" },
-        { pic: "🪐", q: "Which planet has big rings?", choices: ["Saturn", "Mars", "Earth"], a: "Saturn" },
+        { pic: "💍", q: "Which planet has big rings?", choices: ["Saturn", "Mars", "Earth"], a: "Saturn" },
         { pic: "☀️", q: "Which one is a star?", choices: ["The Sun", "The Moon", "Earth"], a: "The Sun" },
         { pic: "🌙", q: "What goes around the Earth at night?", choices: ["The Moon", "The Sun", "Mars"], a: "The Moon" },
-        { pic: "🟠", q: "Which planet is the biggest?", choices: ["Jupiter", "Earth", "Mars"], a: "Jupiter" },
-        { pic: "🟤", q: "Which planet is closest to the Sun?", choices: ["Mercury", "Venus", "Earth"], a: "Mercury" },
+        { pic: "⭐", q: "Which planet is the biggest?", choices: ["Jupiter", "Earth", "Mars"], a: "Jupiter" },
+        { pic: "☀️", q: "Which planet is closest to the Sun?", choices: ["Mercury", "Venus", "Earth"], a: "Mercury" },
         { pic: "🌕", q: "Which planet is the hottest?", choices: ["Venus", "Mars", "Mercury"], a: "Venus" },
         { pic: "🔵", q: "Which planet is farthest from the Sun?", choices: ["Neptune", "Saturn", "Mars"], a: "Neptune" },
         { pic: "🌌", q: "What do we call the Sun and all the planets?", choices: ["The Solar System", "The Moon", "The Galaxy"], a: "The Solar System" },
-        { pic: "🟡", q: "Which planet has a big red spot?", choices: ["Jupiter", "Saturn", "Mars"], a: "Jupiter" },
+        { pic: "🔴", q: "Which planet has a big red spot?", choices: ["Jupiter", "Saturn", "Mars"], a: "Jupiter" },
         { pic: "🔢", q: "How many planets are in our solar system?", choices: ["8", "5", "10"], a: "8" }
       ];
       /* Ryan: complete the sentence — the TV shows the sentence with a
@@ -866,22 +872,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const kind = rand(4); // 0 add, 1 subtract, 2 multiply, 3 three-number
         if (kind === 0) {
           const a = 50 + rand(351), b = 50 + rand(500 - a - 49);
-          return { prompt: `${a} + ${b} = ?`, pic: "🧮", choices: numChoices(a + b), answer: String(a + b), type: "choice", speak: `${a} plus ${b} equals what?` };
+          return { prompt: `${a} + ${b} = ?`, pic: "🔢", choices: numChoices(a + b), answer: String(a + b), type: "choice", speak: `${a} plus ${b} equals what?` };
         }
         if (kind === 1) {
           const a = 200 + rand(301), b = 50 + rand(a - 50);
-          return { prompt: `${a} − ${b} = ?`, pic: "🧮", choices: numChoices(a - b), answer: String(a - b), type: "choice", speak: `${a} minus ${b} equals what?` };
+          return { prompt: `${a} − ${b} = ?`, pic: "🔢", choices: numChoices(a - b), answer: String(a - b), type: "choice", speak: `${a} minus ${b} equals what?` };
         }
         if (kind === 2) {
           const a = 3 + rand(18), b = 3 + rand(Math.min(13, Math.floor(200 / a) - 2));
-          return { prompt: `${a} × ${b} = ?`, pic: "🧮", choices: numChoices(a * b), answer: String(a * b), type: "choice", speak: `${a} times ${b} equals what?` };
+          return { prompt: `${a} × ${b} = ?`, pic: "🔢", choices: numChoices(a * b), answer: String(a * b), type: "choice", speak: `${a} times ${b} equals what?` };
         }
         if (Math.random() < 0.5) {
           const a = 10 + rand(31), b = 10 + rand(31), c = 10 + rand(100 - a - b - 9);
-          return { prompt: `${a} + ${b} + ${c} = ?`, pic: "🧮", choices: numChoices(a + b + c), answer: String(a + b + c), type: "choice", speak: `${a} plus ${b} plus ${c} equals what?` };
+          return { prompt: `${a} + ${b} + ${c} = ?`, pic: "🔢", choices: numChoices(a + b + c), answer: String(a + b + c), type: "choice", speak: `${a} plus ${b} plus ${c} equals what?` };
         }
         const a = 60 + rand(41), b = 10 + rand(31), c = 5 + rand(a - b - 4);
-        return { prompt: `${a} − ${b} − ${c} = ?`, pic: "🧮", choices: numChoices(a - b - c), answer: String(a - b - c), type: "choice", speak: `${a} minus ${b} minus ${c} equals what?` };
+        return { prompt: `${a} − ${b} − ${c} = ?`, pic: "🔢", choices: numChoices(a - b - c), answer: String(a - b - c), type: "choice", speak: `${a} minus ${b} minus ${c} equals what?` };
       }
       /* Same no-repeat rule as Wilson's math: don't deal a problem that
          came up recently. */
@@ -930,10 +936,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ],
         ryan: [
           { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
-          { id: "math", ico: "🧮", name: "Big Math", desc: "Add and subtract to 500, multiply to 200" },
+          { id: "math", ico: "➕", name: "Big Math", desc: "Add and subtract to 500, multiply to 200" },
           { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
-          { id: "planets", ico: "🪐", name: "Planets", desc: "Space questions — pick the answer" },
+          { id: "planets", ico: "🚀", name: "Planets", desc: "Space questions — pick the answer" },
           { id: "sentence", ico: "✏️", name: "Complete the Sentence", desc: "Finish the sentence — tap the missing word" }
         ]
       };
@@ -1378,6 +1384,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       function startTvHost(code) {
         destroyPeer();
+        $("#tvDisconnectCode").textContent = code;
         tvSetStatus("Getting your code…", false);
         if (!RELAY_CONFIGURED) { tvSetStatus("Pairing isn’t set up yet — try “Play on this screen only.”", false); return; }
         if (typeof WebSocket === "undefined") { tvSetStatus("No internet for pairing — try “Play on this screen only.”", false); return; }
@@ -1386,6 +1393,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         link.on("open", () => { tvShowPairing(code); tvSetStatus("Waiting for the phone…", false); });
         link.on("peer", () => {
           conn = link;
+          $("#tvDisconnect").classList.remove("show");
+          if (game.profile && game.q && !game.over) {
+            /* A new phone took over mid-game (the first phone's battery
+               died, say): send it the current question so it can keep
+               playing from here — no restart, stars kept. */
+            sendToPad({ t: "question", q: publicQ(game.q), idx: game.idx, total: game.total });
+            return;
+          }
           tvSetStatus("Phone connected! Pick Ryan or Wilson on the phone.", true);
           setTimeout(() => { if (!game.profile) { /* stay until a game starts */ } }, 10);
           setTimeout(() => showStage(), 900);
@@ -1396,7 +1411,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           $("#stageStory").classList.add("hidden");
           $("#stageTyping").textContent = "";
           setStageFeedback("");
-          $("#tvDisconnect").classList.remove("show");
         });
         link.on("data", (d) => tvReceive(d));
         link.on("peer-left", () => { $("#tvDisconnect").classList.add("show"); });
@@ -1421,7 +1435,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           settled = true;
           conn = link;
           st.textContent = "Connected to the TV!"; st.className = "conn-status ok";
-          setTimeout(showPickScreen, 500);
+          /* Takeover: if the TV already sent the current question (a new
+             phone joining mid-game), stay on it — don't drop to the pick
+             screen and restart the round. */
+          setTimeout(() => { if (!padQ) showPickScreen(); }, 500);
         };
         link.on("peer", () => settle());
         link.on("data", (d) => { settle(); padReceive(d); });
