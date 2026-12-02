@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         return wilsonQuestionOnce(cat);
       }
-      /* Ryan's big math: addition to 500, subtraction under 100,
+      /* Ryan's big math: addition to 500, subtraction with 2-digit numbers,
          multiplication to 200, and 3-number chains up to 100. The phone
          shows 3 numbers to tap. */
       function numChoices(ans) {
@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           return { prompt: `${a} + ${b} = ?`, pic: "🔢", choices: numChoices(a + b), answer: String(a + b), type: "choice", speak: `${a} plus ${b} equals what?` };
         }
         if (kind === 1) {
-          const a = 20 + rand(81), b = 1 + rand(a - 1);
+          const a = 20 + rand(80), b = 10 + rand(a - 10);
           return { prompt: `${a} − ${b} = ?`, pic: "🔢", choices: numChoices(a - b), answer: String(a - b), type: "choice", speak: `${a} minus ${b} equals what?` };
         }
         if (kind === 2) {
@@ -1716,7 +1716,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ],
         ryan: [
           { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
-          { id: "math", ico: "➕", name: "Big Math", desc: "Add to 500, subtract under 100, multiply to 200" },
+          { id: "math", ico: "➕", name: "Big Math", desc: "Add to 500, subtract 2-digit, multiply to 200" },
           { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
           { id: "planets", ico: "🚀", name: "Planets", desc: "Space questions — pick the answer" },
