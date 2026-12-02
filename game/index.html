@@ -815,6 +815,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const a = 11 + rand(10), b = 2 + rand(a - 3);
           return { prompt: `${a} − ${b} = ?`, answer: String(a - b), type: "number", pic: "" };
         }
+        if (cat === "compare") {
+          let a = 2 + rand(19), b = 2 + rand(19);
+          while (b === a) b = 2 + rand(19);
+          const bigger = Math.random() < 0.5;
+          const ans = bigger ? Math.max(a, b) : Math.min(a, b);
+          const near = [ans - 3, ans - 2, ans - 1, ans + 1, ans + 2, ans + 3]
+            .filter((n) => n >= 1 && n <= 20 && n !== a && n !== b);
+          const d = near.length ? pick(near) : (a === 20 ? 1 : 20);
+          return {
+            prompt: bigger ? `Which is bigger: ${a} or ${b}?` : `Which is smaller: ${a} or ${b}?`,
+            pic: "⚖️", choices: shuffle([String(a), String(b), String(d)]),
+            answer: String(ans), type: "choice",
+            speak: bigger ? `Which is bigger, ${a} or ${b}?` : `Which is smaller, ${a} or ${b}?`
+          };
+        }
         // missing number
         const form = rand(4);
         if (form === 0) { const a = 2 + rand(12), c = a + 2 + rand(8); return { prompt: `${a} + ___ = ${c}`, answer: String(c - a), type: "number", pic: "" }; }
@@ -835,7 +850,54 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         return wilsonQuestionOnce(cat);
       }
+      /* Ryan's big math: addition/subtraction to 500, multiplication to
+         200, and 3-number chains up to 100. The phone shows 3 numbers
+         to tap. */
+      function numChoices(ans) {
+        const offs = [1, 2, 10, 20, 100];
+        const cands = offs.map((o) => ans + o).concat(offs.map((o) => ans - o))
+          .filter((n) => n >= 0 && n !== ans);
+        const d1 = pick(cands);
+        let d2 = pick(cands), guard = 0;
+        while (d2 === d1 && guard++ < 10) d2 = pick(cands);
+        return shuffle([String(ans), String(d1), String(d2)]);
+      }
+      function ryanMathOnce() {
+        const kind = rand(4); // 0 add, 1 subtract, 2 multiply, 3 three-number
+        if (kind === 0) {
+          const a = 50 + rand(351), b = 50 + rand(500 - a - 49);
+          return { prompt: `${a} + ${b} = ?`, pic: "🧮", choices: numChoices(a + b), answer: String(a + b), type: "choice", speak: `${a} plus ${b} equals what?` };
+        }
+        if (kind === 1) {
+          const a = 200 + rand(301), b = 50 + rand(a - 50);
+          return { prompt: `${a} − ${b} = ?`, pic: "🧮", choices: numChoices(a - b), answer: String(a - b), type: "choice", speak: `${a} minus ${b} equals what?` };
+        }
+        if (kind === 2) {
+          const a = 3 + rand(18), b = 3 + rand(Math.min(13, Math.floor(200 / a) - 2));
+          return { prompt: `${a} × ${b} = ?`, pic: "🧮", choices: numChoices(a * b), answer: String(a * b), type: "choice", speak: `${a} times ${b} equals what?` };
+        }
+        if (Math.random() < 0.5) {
+          const a = 10 + rand(31), b = 10 + rand(31), c = 10 + rand(100 - a - b - 9);
+          return { prompt: `${a} + ${b} + ${c} = ?`, pic: "🧮", choices: numChoices(a + b + c), answer: String(a + b + c), type: "choice", speak: `${a} plus ${b} plus ${c} equals what?` };
+        }
+        const a = 60 + rand(41), b = 10 + rand(31), c = 5 + rand(a - b - 4);
+        return { prompt: `${a} − ${b} − ${c} = ?`, pic: "🧮", choices: numChoices(a - b - c), answer: String(a - b - c), type: "choice", speak: `${a} minus ${b} minus ${c} equals what?` };
+      }
+      /* Same no-repeat rule as Wilson's math: don't deal a problem that
+         came up recently. */
+      function ryanMathQuestion() {
+        for (let t = 0; t < 8; t++) {
+          const q = ryanMathOnce();
+          if (!recentProblems.includes(q.prompt)) {
+            recentProblems.push(q.prompt);
+            if (recentProblems.length > 12) recentProblems.shift();
+            return q;
+          }
+        }
+        return ryanMathOnce();
+      }
       function ryanQuestion(cat) {
+        if (cat === "math") return ryanMathQuestion();
         if (cat === "count") {
           const set = deal(RYAN_COUNT, "count"), n = 2 + rand(7);
           const opts = shuffle([n, n + 1, Math.max(1, n - 1)]).map(String);
@@ -863,10 +925,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           { id: "add", ico: "➕", name: "Adding to 20", desc: "Sums up to 20, even 3 numbers at once" },
           { id: "subtract", ico: "➖", name: "Take Away", desc: "Subtraction from 11 to 20" },
           { id: "missing", ico: "❓", name: "Missing Number", desc: "Find the missing number, like 14 − ___ = 9" },
+          { id: "compare", ico: "⚖️", name: "Bigger or Smaller", desc: "Compare two numbers — pick the bigger or smaller one" },
           { id: "story", ico: "📖", name: "Story Time", desc: "Listen to a story, then answer 3 questions" }
         ],
         ryan: [
           { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
+          { id: "math", ico: "🧮", name: "Big Math", desc: "Add and subtract to 500, multiply to 200" },
           { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
           { id: "planets", ico: "🪐", name: "Planets", desc: "Space questions — pick the answer" },
