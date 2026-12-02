@@ -969,204 +969,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       STORIES[1].text = STORIES[1].text.trim();
 
       /* ================= Content: Ryan picture sets ================= */
-      const RYAN_WORDS = [
-        { pic: "🍎", word: "Apple", others: ["Banana", "Dog"] },
-        { pic: "🐶", word: "Dog", others: ["Cat", "Bird"] },
-        { pic: "🐱", word: "Cat", others: ["Fish", "Horse"] },
-        { pic: "🚗", word: "Car", others: ["Bus", "Boat"] },
-        { pic: "🍌", word: "Banana", others: ["Apple", "Egg"] },
-        { pic: "🐠", word: "Fish", others: ["Bird", "Frog"] },
-        { pic: "🌳", word: "Tree", others: ["Flower", "Rock"] },
-        { pic: "⭐", word: "Star", others: ["Moon", "Sun"] },
-        { pic: "🎈", word: "Balloon", others: ["Ball", "Kite"] },
-        { pic: "🦁", word: "Lion", others: ["Tiger", "Bear"] },
-        { pic: "☀️", word: "Sun", others: ["Moon", "Star"] },
-        { pic: "🌙", word: "Moon", others: ["Sun", "Cloud"] },
-        { pic: "🐦", word: "Bird", others: ["Fish", "Frog"] },
-        { pic: "🐸", word: "Frog", others: ["Bird", "Snake"] },
-        { pic: "🌸", word: "Flower", others: ["Tree", "Rock"] },
-        { pic: "🚌", word: "Bus", others: ["Car", "Train"] },
-        { pic: "⛵", word: "Boat", others: ["Car", "Plane"] },
-        { pic: "🥚", word: "Egg", others: ["Apple", "Banana"] },
-        { pic: "🚚", word: "Truck", others: ["Bus", "Car"] },
-        { pic: "⚽", word: "Ball", others: ["Kite", "Balloon"] },
-        { pic: "🐷", word: "Pig", others: ["Cow", "Horse"] },
-        { pic: "🐵", word: "Monkey", others: ["Bear", "Fox"] },
-        { pic: "🐼", word: "Panda", others: ["Bear", "Koala"] },
-        { pic: "🐯", word: "Tiger", others: ["Lion", "Cat"] },
-        { pic: "🦊", word: "Fox", others: ["Wolf", "Dog"] },
-        { pic: "🐰", word: "Rabbit", others: ["Mouse", "Squirrel"] },
-        { pic: "🐻", word: "Bear", others: ["Panda", "Koala"] },
-        { pic: "🐨", word: "Koala", others: ["Bear", "Panda"] },
-        { pic: "🐔", word: "Chicken", others: ["Duck", "Bird"] },
-        { pic: "🐧", word: "Penguin", others: ["Duck", "Chicken"] },
-        { pic: "🐢", word: "Turtle", others: ["Snail", "Frog"] },
-        { pic: "🐍", word: "Snake", others: ["Worm", "Lizard"] },
-        { pic: "🐳", word: "Whale", others: ["Dolphin", "Fish"] },
-        { pic: "🐬", word: "Dolphin", others: ["Whale", "Fish"] },
-        { pic: "🦋", word: "Butterfly", others: ["Bee", "Ladybug"] },
-        { pic: "🐝", word: "Bee", others: ["Butterfly", "Ant"] },
-        { pic: "🐴", word: "Horse", others: ["Cow", "Camel"] },
-        { pic: "🐮", word: "Cow", others: ["Horse", "Pig"] },
-        { pic: "🦆", word: "Duck", others: ["Chicken", "Penguin"] },
-        { pic: "🐺", word: "Wolf", others: ["Fox", "Dog"] },
-        { pic: "🐘", word: "Elephant", others: ["Hippo", "Rhino"] },
-        { pic: "🐫", word: "Camel", others: ["Horse", "Giraffe"] },
-        { pic: "🐑", word: "Sheep", others: ["Goat", "Lamb"] },
-        { pic: "🐐", word: "Goat", others: ["Sheep", "Cow"] },
-        { pic: "🦌", word: "Deer", others: ["Horse", "Moose"] },
-        { pic: "🐁", word: "Mouse", others: ["Rabbit", "Rat"] },
-        { pic: "🦄", word: "Unicorn", others: ["Horse", "Rainbow"] },
-        { pic: "🐞", word: "Ladybug", others: ["Bee", "Beetle"] },
-        { pic: "🐜", word: "Ant", others: ["Bee", "Spider"] },
-        { pic: "🐌", word: "Snail", others: ["Turtle", "Slug"] },
-        { pic: "🍓", word: "Strawberry", others: ["Apple", "Cherry"] },
-        { pic: "🍇", word: "Grapes", others: ["Apple", "Orange"] },
-        { pic: "🍊", word: "Orange", others: ["Apple", "Lemon"] },
-        { pic: "🥕", word: "Carrot", others: ["Corn", "Potato"] },
-        { pic: "🌽", word: "Corn", others: ["Carrot", "Bread"] },
-        { pic: "🧀", word: "Cheese", others: ["Bread", "Milk"] },
-        { pic: "🍞", word: "Bread", others: ["Cheese", "Cake"] },
-        { pic: "🍪", word: "Cookie", others: ["Cake", "Bread"] },
-        { pic: "🥛", word: "Milk", others: ["Cheese", "Water"] },
-        { pic: "🎂", word: "Cake", others: ["Cookie", "Bread"] },
-        { pic: "🍦", word: "Icecream", others: ["Cake", "Cookie"] },
-        { pic: "🌍", word: "Earth", others: ["Moon", "Sun"] },
-        { pic: "🌈", word: "Rainbow", others: ["Cloud", "Sun"] },
-        { pic: "🔥", word: "Fire", others: ["Water", "Sun"] },
-        { pic: "💧", word: "Water", others: ["Fire", "Milk"] },
-        { pic: "🌊", word: "Ocean", others: ["Water", "Lake"] },
-        { pic: "⛄", word: "Snowman", others: ["Snowflake", "Santa"] },
-        { pic: "❄️", word: "Snowflake", others: ["Snowman", "Star"] },
-        { pic: "🌸", word: "Blossom", others: ["Flower", "Rose"] },
-        { pic: "🌌", word: "Night", others: ["Moon", "Star"] },
-        { pic: "🔴", word: "Red", others: ["Blue", "Green"] },
-        { pic: "🔵", word: "Blue", others: ["Red", "Green"] },
-        { pic: "🚂", word: "Train", others: ["Bus", "Car"] },
-        { pic: "✈️", word: "Plane", others: ["Rocket", "Train"] },
-        { pic: "🚲", word: "Bicycle", others: ["Scooter", "Car"] },
-        { pic: "🛴", word: "Scooter", others: ["Bicycle", "Car"] },
-        { pic: "🚀", word: "Rocket", others: ["Plane", "Star"] },
-        { pic: "⛵", word: "Sailboat", others: ["Boat", "Ship"] },
-        { pic: "🏠", word: "House", others: ["Door", "Home"] },
-        { pic: "🚪", word: "Door", others: ["House", "Window"] },
-        { pic: "🛏️", word: "Bed", others: ["Chair", "Sofa"] },
-        { pic: "👕", word: "Shirt", others: ["Dress", "Pants"] },
-        { pic: "👗", word: "Dress", others: ["Shirt", "Skirt"] },
-        { pic: "👖", word: "Pants", others: ["Shirt", "Dress"] },
-        { pic: "👟", word: "Shoe", others: ["Boot", "Sock"] },
-        { pic: "🎁", word: "Gift", others: ["Cake", "Balloon"] },
-        { pic: "📖", word: "Book", others: ["Music", "Paper"] },
-        { pic: "🎵", word: "Music", others: ["Book", "Song"] },
-        { pic: "⚽", word: "Soccer", others: ["Basketball", "Tennis"] },
-        { pic: "🏀", word: "Basketball", others: ["Soccer", "Football"] },
-        { pic: "🏈", word: "Football", others: ["Basketball", "Baseball"] },
-        { pic: "⚾", word: "Baseball", others: ["Football", "Tennis"] },
-        { pic: "🎾", word: "Tennis", others: ["Soccer", "Baseball"] },
-        { pic: "🥁", word: "Drum", others: ["Guitar", "Music"] },
-        { pic: "🎸", word: "Guitar", others: ["Drum", "Piano"] },
-        { pic: "⚓", word: "Anchor", others: ["Boat", "Ship"] },
-        { pic: "🎣", word: "Fishing", others: ["Fish", "Boat"] },
-        { pic: "☂️", word: "Umbrella", others: ["Raincoat", "Hat"] },
-        { pic: "🐛", word: "Caterpillar", others: ["Butterfly", "Worm"] },
-        { pic: "🐿️", word: "Squirrel", others: ["Rabbit", "Mouse"] },
-      ];
-      const RYAN_COUNT = [
-        { pic: "🍎", name: "apples" }, { pic: "⭐", name: "stars" },
-        { pic: "🐶", name: "dogs" }, { pic: "🎈", name: "balloons" },
-        { pic: "🍌", name: "bananas" }, { pic: "🐠", name: "fish" },
-        { pic: "🐱", name: "cats" }, { pic: "🚗", name: "cars" },
-        { pic: "🌸", name: "flowers" }, { pic: "🐦", name: "birds" },
-        { pic: "🐸", name: "frogs" }, { pic: "☀️", name: "suns" },
-        { pic: "🐷", name: "pigs" },
-        { pic: "🐵", name: "monkeys" },
-        { pic: "🐼", name: "pandas" },
-        { pic: "🐯", name: "tigers" },
-        { pic: "🦊", name: "foxes" },
-        { pic: "🐰", name: "rabbits" },
-        { pic: "🐻", name: "bears" },
-        { pic: "🐨", name: "koalas" },
-        { pic: "🐔", name: "chickens" },
-        { pic: "🐧", name: "penguins" },
-        { pic: "🐢", name: "turtles" },
-        { pic: "🐍", name: "snakes" },
-        { pic: "🐳", name: "whales" },
-        { pic: "🐬", name: "dolphins" },
-        { pic: "🦋", name: "butterflies" },
-        { pic: "🐝", name: "bees" },
-        { pic: "🐴", name: "horses" },
-        { pic: "🐮", name: "cows" },
-        { pic: "🐘", name: "elephants" },
-        { pic: "🐫", name: "camels" },
-        { pic: "🐏", name: "rams" },
-        { pic: "🐑", name: "sheep" },
-        { pic: "🐐", name: "goats" },
-        { pic: "🦌", name: "deer" },
-        { pic: "🐺", name: "wolves" },
-        { pic: "🦆", name: "ducks" },
-        { pic: "🐀", name: "rats" },
-        { pic: "🐁", name: "mice" },
-        { pic: "🦄", name: "unicorns" },
-        { pic: "🐞", name: "ladybugs" },
-        { pic: "🕷️", name: "spiders" },
-        { pic: "🐜", name: "ants" },
-        { pic: "🐌", name: "snails" },
-        { pic: "🐛", name: "caterpillars" },
-        { pic: "🍓", name: "strawberries" },
-        { pic: "🍇", name: "grapes" },
-        { pic: "🍊", name: "oranges" },
-        { pic: "🥕", name: "carrots" },
-        { pic: "🥚", name: "eggs" },
-        { pic: "🍪", name: "cookies" },
-        { pic: "🍦", name: "ice cream cones" },
-        { pic: "🎂", name: "cakes" },
-        { pic: "🍕", name: "pizzas" },
-        { pic: "🍔", name: "hamburgers" },
-        { pic: "🍟", name: "french fries" },
-        { pic: "🍩", name: "donuts" },
-        { pic: "🍭", name: "lollipops" },
-        { pic: "🍬", name: "candies" },
-        { pic: "🍉", name: "watermelons" },
-        { pic: "🍋", name: "lemons" },
-        { pic: "🍒", name: "cherries" },
-        { pic: "🍑", name: "peaches" },
-        { pic: "🍐", name: "pears" },
-        { pic: "🍍", name: "pineapples" },
-        { pic: "🥜", name: "peanuts" },
-        { pic: "🍫", name: "chocolate bars" },
-        { pic: "🚌", name: "buses" },
-        { pic: "🚂", name: "trains" },
-        { pic: "✈️", name: "airplanes" },
-        { pic: "🚲", name: "bicycles" },
-        { pic: "🛴", name: "scooters" },
-        { pic: "🚀", name: "rockets" },
-        { pic: "⛵", name: "sailboats" },
-        { pic: "🚁", name: "helicopters" },
-        { pic: "🚤", name: "speedboats" },
-        { pic: "🚢", name: "ships" },
-        { pic: "🚕", name: "taxis" },
-        { pic: "🚒", name: "fire trucks" },
-        { pic: "⚽", name: "soccer balls" },
-        { pic: "🏀", name: "basketballs" },
-        { pic: "🏈", name: "footballs" },
-        { pic: "⚾", name: "baseballs" },
-        { pic: "🎾", name: "tennis balls" },
-        { pic: "🏐", name: "volleyballs" },
-        { pic: "🥁", name: "drums" },
-        { pic: "🎸", name: "guitars" },
-        { pic: "🎁", name: "gifts" },
-        { pic: "🎲", name: "dice" },
-        { pic: "👕", name: "t-shirts" },
-        { pic: "👗", name: "dresses" },
-        { pic: "👖", name: "jeans" },
-        { pic: "👟", name: "sneakers" },
-        { pic: "🌳", name: "trees" },
-        { pic: "🌙", name: "moons" },
-        { pic: "🌈", name: "rainbows" },
-        { pic: "❄️", name: "snowflakes" },
-        { pic: "⛄", name: "snowmen" },
-        { pic: "🌊", name: "waves" },
-      ];
       const RYAN_FEELINGS = [
         { pic: "😀", scene: "Sam got a new toy car.", q: "How does Sam feel?", choices: ["Happy", "Sad", "Sleepy"], a: "Happy" },
         { pic: "😢", scene: "Mia's ice cream fell on the ground.", q: "How does Mia feel?", choices: ["Sad", "Happy", "Hungry"], a: "Sad" },
@@ -1268,6 +1070,48 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         { pic: "👋", scene: "Leo says hi to the bus driver.", q: "What should Leo say?", choices: ["Hello!", "Sorry!", "Goodbye!"], a: "Hello!" },
         { pic: "👋", scene: "Tom waves as his friend leaves the party.", q: "What should Tom say?", choices: ["Goodbye!", "Thank you!", "Please!"], a: "Goodbye!" },
         { pic: "🤝", scene: "Emma says thank you to Max for sharing.", q: "What should Max say?", choices: ["You're welcome!", "Sorry!", "Hello!"], a: "You're welcome!" },
+      ];
+      const RYAN_CHAT = [
+        { pic: "🧥", q: "Why do we wear a coat?", choices: ["Because it is cold.", "Because it is hot.", "Because it is bedtime."], a: "Because it is cold." },
+        { pic: "☔", q: "Why do we carry an umbrella?", choices: ["Because it is raining.", "Because it is sunny.", "Because it is bedtime."], a: "Because it is raining." },
+        { pic: "🦷", q: "Why do we brush our teeth?", choices: ["Because we want clean teeth.", "Because we want to sleep.", "Because we want to eat candy."], a: "Because we want clean teeth." },
+        { pic: "💧", q: "Why do we drink water?", choices: ["Because we are thirsty.", "Because we are sleepy.", "Because we are happy."], a: "Because we are thirsty." },
+        { pic: "🛏️", q: "Why do we go to bed?", choices: ["Because we are sleepy.", "Because we are hungry.", "Because we are thirsty."], a: "Because we are sleepy." },
+        { pic: "🍎", q: "Why do we eat food?", choices: ["Because we are hungry.", "Because we are sleepy.", "Because we are cold."], a: "Because we are hungry." },
+        { pic: "🏃", q: "Why do we run to school?", choices: ["Because we are late.", "Because we are sleepy.", "Because we are hungry."], a: "Because we are late." },
+        { pic: "🚗", q: "Why do we wear a seat belt?", choices: ["Because it keeps us safe.", "Because it is fun.", "Because it is cold."], a: "Because it keeps us safe." },
+        { pic: "🖐️", q: "Why do we wash our hands?", choices: ["Because they are dirty.", "Because they are clean.", "Because they are cold."], a: "Because they are dirty." },
+        { pic: "📚", q: "Why do we go to school?", choices: ["Because we want to learn.", "Because we want to sleep.", "Because we want to eat."], a: "Because we want to learn." },
+        { pic: "🌞", q: "Why do we wear sunglasses?", choices: ["Because the sun is bright.", "Because it is dark.", "Because it is raining."], a: "Because the sun is bright." },
+        { pic: "❄️", q: "Why do we wear a hat in winter?", choices: ["Because it is cold.", "Because it is hot.", "Because it is sunny."], a: "Because it is cold." },
+        { pic: "🐶", q: "Why does the dog wag its tail?", choices: ["Because it is happy.", "Because it is angry.", "Because it is sleepy."], a: "Because it is happy." },
+        { pic: "🌧️", q: "Why do we stay inside when it rains?", choices: ["Because we do not want to get wet.", "Because we want to swim.", "Because we want to run."], a: "Because we do not want to get wet." },
+        { pic: "🍦", q: "Why do we eat ice cream?", choices: ["Because it is hot.", "Because it is cold.", "Because it is bedtime."], a: "Because it is hot." },
+        { pic: "🚲", q: "Why do we wear a helmet?", choices: ["Because it keeps our head safe.", "Because it is fun.", "Because it is cold."], a: "Because it keeps our head safe." },
+        { pic: "💡", q: "Why do we turn on the light?", choices: ["Because it is dark.", "Because it is sunny.", "Because it is morning."], a: "Because it is dark." },
+        { pic: "🎒", q: "Why do we bring a bag to school?", choices: ["Because we carry our books.", "Because we carry our bed.", "Because we carry our bike."], a: "Because we carry our books." },
+        { pic: "🏊", q: "Why do we wear a life jacket?", choices: ["Because it keeps us safe in the water.", "Because it is fun.", "Because it is cold."], a: "Because it keeps us safe in the water." },
+        { pic: "🍽️", q: "Why do we wash the dishes?", choices: ["Because they are dirty.", "Because they are clean.", "Because they are new."], a: "Because they are dirty." },
+        { pic: "🌈", q: "You see a rainbow in the sky. What do you ask?", choices: ["Why is there a rainbow?", "Where is my toy?", "What is your name?"], a: "Why is there a rainbow?" },
+        { pic: "🐦", q: "You hear a bird singing. What do you ask?", choices: ["Why does the bird sing?", "Where is the moon?", "What time is lunch?"], a: "Why does the bird sing?" },
+        { pic: "🌙", q: "You see the moon at night. What do you ask?", choices: ["Why is the moon out at night?", "Where is my shoe?", "What is your favorite color?"], a: "Why is the moon out at night?" },
+        { pic: "🐱", q: "Your cat is hiding under the bed. What do you ask?", choices: ["Why is the cat hiding?", "Where is the sun?", "What is for lunch?"], a: "Why is the cat hiding?" },
+        { pic: "🚗", q: "The car will not start. What do you ask?", choices: ["Why will the car not start?", "Where is my hat?", "Who is that?"], a: "Why will the car not start?" },
+        { pic: "🌧️", q: "It is raining and you are wet. What do you ask?", choices: ["Why is it raining?", "Where is my toy?", "What is your name?"], a: "Why is it raining?" },
+        { pic: "🍦", q: "Your ice cream is melting. What do you ask?", choices: ["Why is my ice cream melting?", "Where is the moon?", "What time is bedtime?"], a: "Why is my ice cream melting?" },
+        { pic: "🐶", q: "The dog is barking at the door. What do you ask?", choices: ["Why is the dog barking?", "Where is my shoe?", "What is for lunch?"], a: "Why is the dog barking?" },
+        { pic: "🌞", q: "The sun is very hot today. What do you ask?", choices: ["Why is the sun so hot?", "Where is my toy?", "Who is that?"], a: "Why is the sun so hot?" },
+        { pic: "🎈", q: "Your balloon flew away. What do you ask?", choices: ["Why did my balloon fly away?", "Where is the moon?", "What is your name?"], a: "Why did my balloon fly away?" },
+        { pic: "🍂", q: "Leaves are falling from the trees. What do you ask?", choices: ["Why do leaves fall?", "Where is my hat?", "What time is lunch?"], a: "Why do leaves fall?" },
+        { pic: "🐛", q: "You see a caterpillar. What do you ask?", choices: ["Why does it become a butterfly?", "Where is the sun?", "What is for lunch?"], a: "Why does it become a butterfly?" },
+        { pic: "🌊", q: "The sea is very loud today. What do you ask?", choices: ["Why is the sea so loud?", "Where is my toy?", "Who is that?"], a: "Why is the sea so loud?" },
+        { pic: "⛄", q: "It is snowing outside. What do you ask?", choices: ["Why is it snowing?", "Where is the moon?", "What is your name?"], a: "Why is it snowing?" },
+        { pic: "🍎", q: "The apple fell from the tree. What do you ask?", choices: ["Why did the apple fall?", "Where is my hat?", "What time is bedtime?"], a: "Why did the apple fall?" },
+        { pic: "🦷", q: "Your tooth is loose. What do you ask?", choices: ["Why is my tooth loose?", "Where is the sun?", "What is for lunch?"], a: "Why is my tooth loose?" },
+        { pic: "🚲", q: "Your bike has a flat tire. What do you ask?", choices: ["Why is my tire flat?", "Where is my shoe?", "Who is that?"], a: "Why is my tire flat?" },
+        { pic: "🌻", q: "The flower is closed at night. What do you ask?", choices: ["Why does the flower close at night?", "Where is my toy?", "What is your favorite color?"], a: "Why does the flower close at night?" },
+        { pic: "🐸", q: "The frog is jumping. What do you ask?", choices: ["Why does the frog jump?", "Where is the moon?", "What is for lunch?"], a: "Why does the frog jump?" },
+        { pic: "🔥", q: "You see smoke from a fire. What do you ask?", choices: ["Why is there smoke?", "Where is my hat?", "What is your name?"], a: "Why is there smoke?" },
       ];
       /* Ryan: planets — simple space questions. The TV asks, the phone
          shows the answers to pick (Dad can pick for him). */
@@ -1644,26 +1488,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         while (d2 === d1 && guard++ < 10) d2 = pick(cands);
         return shuffle([String(ans), String(d1), String(d2)]);
       }
+      // Big Math: add (2 or 3 numbers, sum to 100), multiply like 15 x 8,
+      // and find the missing number (15 + __ = 26, 20 - __ = 7).
       function ryanMathOnce() {
-        const kind = rand(4); // 0 add, 1 subtract, 2 multiply, 3 three-number
+        const kind = rand(5); // 0 add2, 1 add3, 2 multiply, 3 missing add, 4 missing subtract
         if (kind === 0) {
-          const a = 50 + rand(351), b = 50 + rand(500 - a - 49);
+          const a = 10 + rand(81), b = 10 + rand(100 - a - 9);
           return { prompt: `${a} + ${b} = ?`, pic: "🔢", choices: numChoices(a + b), answer: String(a + b), type: "choice", speak: `${a} plus ${b} equals what?` };
         }
         if (kind === 1) {
-          const a = 20 + rand(80), b = 10 + rand(a - 10);
-          return { prompt: `${a} − ${b} = ?`, pic: "🔢", choices: numChoices(a - b), answer: String(a - b), type: "choice", speak: `${a} minus ${b} equals what?` };
-        }
-        if (kind === 2) {
-          const a = 3 + rand(18), b = 3 + rand(Math.min(13, Math.floor(200 / a) - 2));
-          return { prompt: `${a} × ${b} = ?`, pic: "🔢", choices: numChoices(a * b), answer: String(a * b), type: "choice", speak: `${a} times ${b} equals what?` };
-        }
-        if (Math.random() < 0.5) {
           const a = 10 + rand(31), b = 10 + rand(31), c = 10 + rand(100 - a - b - 9);
           return { prompt: `${a} + ${b} + ${c} = ?`, pic: "🔢", choices: numChoices(a + b + c), answer: String(a + b + c), type: "choice", speak: `${a} plus ${b} plus ${c} equals what?` };
         }
-        const a = 60 + rand(41), b = 10 + rand(31), c = 5 + rand(a - b - 4);
-        return { prompt: `${a} − ${b} − ${c} = ?`, pic: "🔢", choices: numChoices(a - b - c), answer: String(a - b - c), type: "choice", speak: `${a} minus ${b} minus ${c} equals what?` };
+        if (kind === 2) {
+          const a = 11 + rand(9), b = 2 + rand(8);
+          return { prompt: `${a} × ${b} = ?`, pic: "🔢", choices: numChoices(a * b), answer: String(a * b), type: "choice", speak: `${a} times ${b} equals what?` };
+        }
+        if (kind === 3) {
+          const a = 10 + rand(40), b = 5 + rand(40), c = a + b;
+          return { prompt: `${a} + ___ = ${c}`, pic: "🔢", choices: numChoices(b), answer: String(b), type: "choice", speak: `${a} plus what equals ${c}?` };
+        }
+        const a = 12 + rand(38), b = 5 + rand(a - 6), c = a - b;
+        return { prompt: `${a} − ___ = ${c}`, pic: "🔢", choices: numChoices(b), answer: String(b), type: "choice", speak: `${a} minus what equals ${c}?` };
       }
       /* Same no-repeat rule as Wilson's math: don't deal a problem that
          came up recently. */
@@ -1680,14 +1526,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       function ryanQuestion(cat) {
         if (cat === "math") return ryanMathQuestion();
-        if (cat === "count") {
-          const set = deal(RYAN_COUNT, "count"), n = 2 + rand(7);
-          const opts = shuffle([n, n + 1, Math.max(1, n - 1)]).map(String);
-          return { prompt: `How many ${set.name}?`, pic: set.pic.repeat(n), choices: opts, answer: String(n), type: "choice" };
-        }
-        if (cat === "words") {
-          const w = deal(RYAN_WORDS, "words");
-          return { prompt: "What is this?", pic: w.pic, choices: shuffle([w.word].concat(w.others)), answer: w.word, type: "choice", speak: "What is this?" };
+        if (cat === "chat") {
+          const c = deal(RYAN_CHAT, "chat");
+          return { prompt: c.q, pic: c.pic, choices: shuffle(c.choices.slice()), answer: c.a, type: "choice", speak: c.q };
         }
         if (cat === "feelings") {
           const f = deal(RYAN_FEELINGS, "feelings");
@@ -1715,9 +1556,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           { id: "story", ico: "📖", name: "Story Time", desc: "Listen to a story, then answer 3 questions" }
         ],
         ryan: [
-          { id: "count", ico: "🔢", name: "Touch & Count", desc: "Count the pictures, tap the number" },
-          { id: "math", ico: "➕", name: "Big Math", desc: "Add to 500, subtract 2-digit, multiply to 200" },
-          { id: "words", ico: "🖼️", name: "Picture Words", desc: "See a picture, tap its word" },
+          { id: "math", ico: "➕", name: "Big Math", desc: "Add to 100, multiply, find the missing number" },
+          { id: "chat", ico: "💭", name: "Ask & Answer", desc: "Why questions — answer with because" },
           { id: "feelings", ico: "💬", name: "Feelings & Talking", desc: "Feelings and friendly words" },
           { id: "planets", ico: "🚀", name: "Planets", desc: "Space questions — pick the answer" },
           { id: "animals", ico: "🦁", name: "Animals", desc: "Animal homes, food, sounds and babies" },
